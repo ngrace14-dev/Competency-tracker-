@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-950 text-slate-100 antialiased;
+  }
+}
+
+/* White-on-white / near-zero opacity OCR and clipboard canary trap layer */
+.canary-ocr-trap {
+  color: rgba(255, 255, 255, 0.015);
+  background-color: transparent;
+  font-size: 1px;
+  line-height: 1px;
+  letter-spacing: -0.5px;
+  pointer-events: none;
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+}
