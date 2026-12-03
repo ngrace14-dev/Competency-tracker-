@@ -104,6 +104,8 @@ export async function POST(request: NextRequest) {
       generateMultiTurnPsychologicalSynthesis(multiTurnPayload),
     ]);
 
+  const { evaluations, injectionAttemptsNeutralized, canaryTrapsTriggered } = evalResult;
+
   const overlayRiskReport = analyzeOverlayRisk({
     responses,
     applicationSummary: applicant.applicationSummary || "",
@@ -145,7 +147,6 @@ export async function POST(request: NextRequest) {
     postResetEvaluations: evaluations,
   });
 
-  const { evaluations, injectionAttemptsNeutralized, canaryTrapsTriggered } = evalResult;
   const count = Math.max(1, evaluations.length);
 
   const authenticityIndex = Math.round(

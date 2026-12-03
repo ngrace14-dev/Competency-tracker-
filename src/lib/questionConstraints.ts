@@ -1,6 +1,11 @@
-import type { DeterministicConstraintCheckResult } from "@/types/assessment";
+import type {
+  AssessmentQuestion,
+  DeterministicConstraintCheckResult,
+  LiveConstraintFeedback,
+} from "@/types/assessment";
 import {
   countSyllablesInWord,
+  evaluateHiddenConstraints,
   splitSentences,
   tokenizeWords,
 } from "./deterministicMetrics.ts";
@@ -703,9 +708,164 @@ export function evaluateQuestionConstraints(
       ];
     }
 
+    case "M1_OPT_06":
+      return [
+        {
+          ruleId: "under_50_words",
+          label: "Under 50 words",
+          passed: words.length > 0 && words.length < 50,
+          detail: `Measured ${words.length} words.`,
+        },
+      ];
+
+    case "M1_OPT_07":
+      return [
+        {
+          ruleId: "under_40_words",
+          label: "Under 40 words",
+          passed: words.length > 0 && words.length < 40,
+          detail: `Measured ${words.length} words.`,
+        },
+      ];
+
+    case "M1_OPT_08":
+      return [
+        {
+          ruleId: "single_sentence",
+          label: "Exactly 1 sentence",
+          passed: sentences.length === 1,
+          detail: `Measured ${sentences.length} sentence(s).`,
+        },
+      ];
+
+    case "M2_OPT_02":
+      return [
+        {
+          ruleId: "exact_2_sentences",
+          label: "Exactly 2 sentences",
+          passed: sentences.length === 2,
+          detail: `Measured ${sentences.length} sentence(s).`,
+        },
+      ];
+
+    case "M2_OPT_03":
+      return [
+        {
+          ruleId: "under_75_words",
+          label: "Under 75 words",
+          passed: words.length > 0 && words.length < 75,
+          detail: `Measured ${words.length} words.`,
+        },
+      ];
+
+    case "M2_OPT_05":
+      return [
+        {
+          ruleId: "under_50_words",
+          label: "Under 50 words",
+          passed: words.length > 0 && words.length < 50,
+          detail: `Measured ${words.length} words.`,
+        },
+      ];
+
+    case "M2_OPT_07":
+      return [
+        {
+          ruleId: "single_sentence_pivot",
+          label: "Exactly 1 sentence",
+          passed: sentences.length === 1,
+          detail: `Measured ${sentences.length} sentence(s).`,
+        },
+      ];
+
     default:
       return [];
   }
+}
+
+export function extractPromptConstraintBanner(
+  question: Pick<
+    AssessmentQuestion,
+    "constraintText" | "socraticPrompt" | "primaryLiteracyCheck" | "isOptionalPool"
+  >
+): string {
+  if (question.constraintText && question.constraintText.trim()) {
+    return question.constraintText.trim();
+  }
+  const prompt = question.socraticPrompt || "";
+  const constraintMatch = /(?:Hidden\s+Constraints?|Constraint):\s*(.+)$/i.exec(prompt);
+  if (constraintMatch) {
+    return constraintMatch[0].trim();
+  }
+  if (question.primaryLiteracyCheck) {
+    return question.isOptionalPool
+      ? `Optional Extension • Evaluated for ${question.primaryLiteracyCheck}`
+      : `Evaluation Focus: ${question.primaryLiteracyCheck}`;
+  }
+  return question.isOptionalPool
+    ? "Optional Extension • Evaluated for rigor and constraint adherence."
+    : "Provide a direct, concrete response grounded in clear reasoning.";
+}
+
+export function evaluateLiveConstraintFeedback(
+  question: Pick<
+    AssessmentQuestion,
+    "id" | "socraticPrompt" | "hiddenConstraints" | "isOptionalPool"
+  >,
+  responseText: string
+): LiveConstraintFeedback {
+  const trimmed = (responseText || "").trim();
+  if (!trimmed) {
+    return {
+      passed: false,
+      note: "Awaiting input...",
+      checks: [],
+    };
+  }
+
+  const checks = evaluateQuestionConstraints(question.id, trimmed);
+  if (checks.length > 0) {
+    const failed = checks.filter((c) => !c.passed);
+    if (failed.length === 0) {
+      return {
+        passed: true,
+        note:
+          checks.length === 1
+            ? checks[0].detail || `${checks[0].label} passed`
+            : `All ${checks.length} constraints satisfied`,
+        checks,
+      };
+    }
+    return {
+      passed: false,
+      note: failed.map((f) => `${f.label}: ${f.detail}`).join(" | "),
+      checks,
+    };
+  }
+
+  const words = tokenizeWords(trimmed);
+  if (question.hiddenConstraints && question.hiddenConstraints.length > 0) {
+    const { met, missed } = evaluateHiddenConstraints(trimmed, question.hiddenConstraints);
+    const total = met.length + missed.length;
+    return {
+      passed: missed.length === 0 && words.length >= 12,
+      note:
+        missed.length === 0
+          ? `Substantive coverage (${words.length} words • ${met.length}/${total} criteria cues)`
+          : `Words: ${words.length} • ${met.length}/${total} criteria cues addressed`,
+      checks: [],
+    };
+  }
+
+  const minWords = question.isOptionalPool ? 20 : 15;
+  const passed = words.length >= minWords;
+  return {
+    passed,
+    note: passed
+      ? `Rigor threshold met (${words.length} words)`
+      : `Word count: ${words.length}/${minWords} recommended min`,
+    checks: [],
+  };
 }
 
 

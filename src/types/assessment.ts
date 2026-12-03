@@ -190,6 +190,7 @@ export interface ResilienceAndInitiative {
 export interface ResetEvent {
   attempt_number: number;
   triggered_at_question: string;
+  reason?: string;
   elapsed_time_lost_sec: number;
   re_entry_delay_sec: number;
 }
@@ -211,6 +212,60 @@ export interface DeterministicConstraintCheckResult {
   label: string;
   passed: boolean;
   detail: string;
+}
+
+export interface LiveConstraintFeedback {
+  passed: boolean;
+  note: string;
+  checks: DeterministicConstraintCheckResult[];
+}
+
+export interface ClineLivePayload {
+  candidate_id: string;
+  schema_version: string;
+  session_state: {
+    session_id: string;
+    current_attempt: number;
+    active_isomorphic_seed: string;
+    current_question_index: number;
+    in_optional_phase: boolean;
+  };
+  friction_telemetry: {
+    total_focus_resets: number;
+    reset_events: ResetEvent[];
+    paste_attempts_blocked_current_q: number;
+  };
+  discretionary_effort: {
+    q20_gate_decision_latency_sec: number | null;
+    opted_into_optional_pool: boolean;
+    optional_questions_completed: number;
+    quality_retention_delta: {
+      avg_words_mandatory: number;
+      avg_words_optional: number;
+      constraint_pass_rate_mandatory: number;
+      constraint_pass_rate_optional: number;
+    };
+  };
+  transcript_and_keystroke_telemetry: Array<{
+    attempt: number;
+    question_id: string;
+    tier: "mandatory" | "optional";
+    prompt_title: string;
+    candidate_text: string;
+    telemetry: {
+      time_to_first_keystroke_sec: number;
+      active_typing_duration_sec: number;
+      backspace_to_char_ratio: number;
+      pauses_over_3s: number;
+      paste_attempts_blocked: number;
+    };
+    deterministic_checks: {
+      word_count: number;
+      sentence_count: number;
+      constraint_passed: boolean;
+      validator_note: string;
+    };
+  }>;
 }
 
 export interface AssessmentQuestion {
@@ -245,6 +300,7 @@ export interface AssessmentQuestion {
    */
   expectedSignals: string[];
   hiddenConstraints?: HiddenConstraint[];
+  constraintText?: string;
   moralTradeoffAxis: string;
 }
 

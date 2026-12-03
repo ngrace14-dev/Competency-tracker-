@@ -36,7 +36,9 @@ import {
   selectStratifiedQuestionsForAttempt,
 } from "../src/data/questionBank.ts";
 import {
+  evaluateLiveConstraintFeedback,
   evaluateQuestionConstraints,
+  extractPromptConstraintBanner,
   getIngestionTagForQuestion,
 } from "../src/lib/questionConstraints.ts";
 import {
@@ -578,5 +580,30 @@ test("computeDiscretionaryEffort, computeResilienceAndInitiative, and computeFri
   });
   assert.equal(friction.total_focus_resets, 1);
   assert.equal(friction.friction_archetype, "composed_adapter");
+});
+
+test("evaluateLiveConstraintFeedback and extractPromptConstraintBanner provide live UI validation", () => {
+  const q1 = QUESTION_BANK.find((q) => q.id === "Q1");
+  assert.ok(q1, "Q1 should exist");
+
+  const banner = extractPromptConstraintBanner(q1);
+  assert.match(banner, /Constraint:/i);
+
+  const emptyFeedback = evaluateLiveConstraintFeedback(q1, "");
+  assert.equal(emptyFeedback.passed, false);
+  assert.equal(emptyFeedback.note, "Awaiting input...");
+
+  const passFeedback = evaluateLiveConstraintFeedback(
+    q1,
+    "I will accrue the $420 invoice into this month's ledger. I am escalating the missing approval to the controller right away. I will attach a timestamped audit note explaining the open sign-off."
+  );
+  assert.equal(passFeedback.passed, true);
+
+  const failFeedback = evaluateLiveConstraintFeedback(
+    q1,
+    "Our policy requires us to wait for the manager."
+  );
+  assert.equal(failFeedback.passed, false);
+  assert.match(failFeedback.note, /Exactly 3 sentences/i);
 });
 

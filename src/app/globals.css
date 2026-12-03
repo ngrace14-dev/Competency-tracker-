@@ -8,6 +8,29 @@
   }
 }
 
+.no-select {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
 /* Low-contrast unclipped OCR & DOM-scraper canary trap layer matching slate-900 (#0f172a) */
 .canary-ocr-trap {
   color: rgba(255, 255, 255, 0.018);
