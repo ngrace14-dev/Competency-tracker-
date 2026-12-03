@@ -106,81 +106,19 @@ function generateDeterministicFallbackNarrative(
 export async function generatePsychologicalSynthesis(
   payload: DeterministicAssessmentPayload
 ): Promise<PsychologicalSynthesisResult> {
-  const { systemPrompt, userPrompt } = buildSynthesisPromptMessages(payload);
+  const { systemPrompt } = buildSynthesisPromptMessages(payload);
   const generatedAtIso = new Date().toISOString();
 
-  const openAiKey = process.env.OPENAI_API_KEY;
-  const openAiModel = process.env.OPENAI_MODEL || "gpt-4o-mini";
-
-  if (openAiKey) {
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
-
-      const response = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${openAiKey}`,
-        },
-        body: JSON.stringify({
-          model: openAiModel,
-          temperature: 0.2,
-          response_format: { type: "json_object" },
-          messages: [
-            { role: "system", content: systemPrompt },
-            {
-              role: "user",
-              content:
-                `Return JSON with keys "narrative" (string), "accountabilityAndToneAssessment" (string), and "behavioralHighlights" (string[]).\n\nPre-computed payload:\n` +
-                userPrompt,
-            },
-          ],
-        }),
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeout);
-
-      if (response.ok) {
-        const data = await response.json();
-        const rawContent = data?.choices?.[0]?.message?.content;
-        if (typeof rawContent === "string") {
-          const parsed = JSON.parse(rawContent);
-          if (typeof parsed?.narrative === "string") {
-            return {
-              mode: "llm-live",
-              model: openAiModel,
-              generatedAtIso,
-              systemPrompt,
-              userPromptPayload: payload,
-              narrative: parsed.narrative,
-              accountabilityAndToneAssessment:
-                typeof parsed.accountabilityAndToneAssessment === "string"
-                  ? parsed.accountabilityAndToneAssessment
-                  : "Evaluated via live LLM synthesis.",
-              behavioralHighlights: Array.isArray(parsed.behavioralHighlights)
-                ? parsed.behavioralHighlights.map(String)
-                : [],
-            };
-          }
-        }
-      }
-    } catch {
-      // Fall through cleanly to deterministic fallback narrative
-    }
-  }
-
-  const fallback = generateDeterministicFallbackNarrative(payload);
+  const synthesized = generateDeterministicFallbackNarrative(payload);
   return {
-    mode: "deterministic-fallback",
-    model: "deterministic-synthesis-v1 (precomputed-metrics-only)",
+    mode: "deterministic-local",
+    model: "sentinel-deterministic-profiler-v2 (zero-llm-local)",
     generatedAtIso,
     systemPrompt,
     userPromptPayload: payload,
-    narrative: fallback.narrative,
-    accountabilityAndToneAssessment: fallback.accountabilityAndToneAssessment,
-    behavioralHighlights: fallback.behavioralHighlights,
+    narrative: synthesized.narrative,
+    accountabilityAndToneAssessment: synthesized.accountabilityAndToneAssessment,
+    behavioralHighlights: synthesized.behavioralHighlights,
   };
 }
 export const MULTI_TURN_SYNTHESIS_SYSTEM_PROMPT = [
@@ -256,81 +194,19 @@ function generateMultiTurnFallbackNarrative(
 export async function generateMultiTurnPsychologicalSynthesis(
   payload: MultiTurnAssessmentPayload
 ): Promise<MultiTurnPsychologicalSynthesisResult> {
-  const { systemPrompt, userPrompt } = buildMultiTurnSynthesisPromptMessages(payload);
+  const { systemPrompt } = buildMultiTurnSynthesisPromptMessages(payload);
   const generatedAtIso = new Date().toISOString();
 
-  const openAiKey = process.env.OPENAI_API_KEY;
-  const openAiModel = process.env.OPENAI_MODEL || "gpt-4o-mini";
-
-  if (openAiKey) {
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
-
-      const response = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${openAiKey}`,
-        },
-        body: JSON.stringify({
-          model: openAiModel,
-          temperature: 0.2,
-          response_format: { type: "json_object" },
-          messages: [
-            { role: "system", content: systemPrompt },
-            {
-              role: "user",
-              content:
-                `Return JSON with keys "narrative" (string), "stressShiftAnalysis" (string), and "behavioralHighlights" (string[]).\n\nPre-computed multi-turn payload:\n` +
-                userPrompt,
-            },
-          ],
-        }),
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeout);
-
-      if (response.ok) {
-        const data = await response.json();
-        const rawContent = data?.choices?.[0]?.message?.content;
-        if (typeof rawContent === "string") {
-          const parsed = JSON.parse(rawContent);
-          if (typeof parsed?.narrative === "string") {
-            return {
-              mode: "llm-live",
-              model: openAiModel,
-              generatedAtIso,
-              systemPrompt,
-              userPromptPayload: payload,
-              narrative: parsed.narrative,
-              stressShiftAnalysis:
-                typeof parsed.stressShiftAnalysis === "string"
-                  ? parsed.stressShiftAnalysis
-                  : "Evaluated via live multi-turn LLM synthesis.",
-              behavioralHighlights: Array.isArray(parsed.behavioralHighlights)
-                ? parsed.behavioralHighlights.map(String)
-                : [],
-            };
-          }
-        }
-      }
-    } catch {
-      // Fall through cleanly to deterministic fallback
-    }
-  }
-
-  const fallback = generateMultiTurnFallbackNarrative(payload);
+  const synthesized = generateMultiTurnFallbackNarrative(payload);
   return {
-    mode: "deterministic-fallback",
-    model: "deterministic-multiturn-synthesis-v1 (precomputed-metrics-only)",
+    mode: "deterministic-local",
+    model: "sentinel-deterministic-multiturn-v2 (zero-llm-local)",
     generatedAtIso,
     systemPrompt,
     userPromptPayload: payload,
-    narrative: fallback.narrative,
-    stressShiftAnalysis: fallback.stressShiftAnalysis,
-    behavioralHighlights: fallback.behavioralHighlights,
+    narrative: synthesized.narrative,
+    stressShiftAnalysis: synthesized.stressShiftAnalysis,
+    behavioralHighlights: synthesized.behavioralHighlights,
   };
 }
 

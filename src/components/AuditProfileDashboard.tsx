@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ApplicantAuditProfile } from "@/types/assessment";
 import { ROLE_LABELS } from "@/data/questionBank";
+import { downloadAuditProfileJson } from "@/lib/clientAssessmentEngine";
 import {
   ShieldCheck,
   ShieldAlert,
@@ -16,6 +17,7 @@ import {
   RotateCcw,
   Brain,
   Code2,
+  Download,
 } from "lucide-react";
 
 interface AuditProfileDashboardProps {
@@ -70,13 +72,23 @@ export default function AuditProfileDashboard({
           ))}
         </div>
 
-        <button
-          onClick={onStartNewApplicant}
-          className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-          New Applicant Assessment
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => downloadAuditProfileJson(profile)}
+            className="inline-flex items-center gap-2 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-4 py-2 text-xs font-semibold text-indigo-300 transition hover:bg-indigo-500/20"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download Profile JSON
+          </button>
+          <button
+            onClick={onStartNewApplicant}
+            className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            New Applicant Assessment
+          </button>
+        </div>
       </div>
 
       {/* Applicant Audit Summary Header */}

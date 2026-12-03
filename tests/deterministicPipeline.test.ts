@@ -173,6 +173,7 @@ test("buildDeterministicAssessmentPayload produces exact target JSON schema and 
   assert.ok(userPrompt.includes(`"flesch_kincaid_grade": ${payload.competency_metrics.flesch_kincaid_grade}`));
 
   const synthesis = await generatePsychologicalSynthesis(payload);
+  assert.equal(synthesis.mode, "deterministic-local");
   assert.equal(synthesis.systemPrompt, PSYCHOLOGICAL_SYNTHESIS_SYSTEM_PROMPT);
   assert.ok(synthesis.narrative.includes(String(payload.competency_metrics.flesch_kincaid_grade)));
   assert.ok(synthesis.narrative.includes("42.5s"));
@@ -282,6 +283,7 @@ test("buildMultiTurnAssessmentPayload produces exact multi-turn schema and feeds
   assert.ok(userPrompt.includes(`"mean_typing_burst_words": 24.3`));
 
   const synthesis = await generateMultiTurnPsychologicalSynthesis(payload);
+  assert.equal(synthesis.mode, "deterministic-local");
   assert.equal(synthesis.systemPrompt, MULTI_TURN_SYNTHESIS_SYSTEM_PROMPT);
   assert.ok(synthesis.narrative.includes("24.3 words/burst"));
   assert.ok(synthesis.narrative.includes("-11.2s"));

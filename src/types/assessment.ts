@@ -79,7 +79,7 @@ export interface DeterministicAssessmentPayload {
 }
 
 export interface PsychologicalSynthesisResult {
-  mode: "llm-live" | "deterministic-fallback";
+  mode: "deterministic-local" | "deterministic-fallback";
   model: string;
   generatedAtIso: string;
   systemPrompt: string;
@@ -147,7 +147,7 @@ export interface OverlayRiskReport {
 }
 
 export interface MultiTurnPsychologicalSynthesisResult {
-  mode: "llm-live" | "deterministic-fallback";
+  mode: "deterministic-local" | "deterministic-fallback";
   model: string;
   generatedAtIso: string;
   systemPrompt: string;

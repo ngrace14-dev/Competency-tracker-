@@ -1,9 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import type { ApplicantAuditProfile, RoleCategory } from "@/types/assessment";
 import { ROLE_LABELS } from "@/data/questionBank";
+import {
+  createClientQuestionSession,
+  loadStoredAuditProfiles,
+  saveAuditProfile,
+} from "@/lib/clientAssessmentEngine";
 import SecureAssessmentLayout from "@/components/SecureAssessmentLayout";
 import AuditProfileDashboard from "@/components/AuditProfileDashboard";
 import {
@@ -37,13 +42,19 @@ export default function HomePage() {
     useState<ApplicantAuditProfile | null>(null);
   const [allAuditProfiles, setAllAuditProfiles] = useState<ApplicantAuditProfile[]>([]);
 
-  const handleStartAssessment = async (e: React.FormEvent) => {
+  useEffect(() => {
+    const stored = loadStoredAuditProfiles();
+    if (stored.length > 0) {
+      setAllAuditProfiles(stored);
+      setActiveAuditProfile(stored[0]);
+    }
+  }, []);
+
+  const handleStartAssessment = (e: React.FormEvent) => {
     e.preventDefault();
     setIsStartingSession(true);
     try {
-      const params = new URLSearchParams({ role, attempt: "1" });
-      const res = await fetch(`/api/questions?${params.toString()}`);
-      const data = await res.json();
+      const data = createClientQuestionSession({ role, attemptNumber: 1 });
       setInitialSessionData({
         sessionId: data.sessionId,
         serverIssuedTimestamp: data.serverIssuedTimestamp,
@@ -70,8 +81,9 @@ export default function HomePage() {
         }}
         initialSessionData={initialSessionData}
         onAuditCompleted={(profile) => {
+          const updated = saveAuditProfile(profile);
           setActiveAuditProfile(profile);
-          setAllAuditProfiles((prev) => [profile, ...prev]);
+          setAllAuditProfiles(updated);
           setStage("AUDIT_PROFILE");
         }}
         onExitToIntake={() => setStage("APPLICATION_INTAKE")}

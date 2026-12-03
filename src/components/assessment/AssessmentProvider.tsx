@@ -11,6 +11,11 @@ import React, {
 } from "react";
 import { useAssessmentTelemetry } from "@/hooks/useAssessmentTelemetry";
 import {
+  createClientQuestionSession,
+  generateClientAuditProfile,
+  saveAuditProfile,
+} from "@/lib/clientAssessmentEngine";
+import {
   evaluateLiveConstraintFeedback,
   extractPromptConstraintBanner,
 } from "@/lib/questionConstraints";
@@ -217,14 +222,11 @@ export function AssessmentProvider({
     async (nextAttempt: number, excludeIds: string[] = [], isRestart = false) => {
       setIsLoadingQuestions(true);
       try {
-        const params = new URLSearchParams({
+        const data = createClientQuestionSession({
           role: applicant.role,
-          attempt: String(nextAttempt),
+          attemptNumber: nextAttempt,
+          excludeIds,
         });
-        if (excludeIds.length > 0) params.set("exclude", excludeIds.join(","));
-
-        const res = await fetch(`/api/questions?${params.toString()}`);
-        const data = await res.json();
         const loadedQuestions: AssessmentQuestion[] = data.questions || [];
         const loadedOptional: AssessmentQuestion[] = data.optionalPool || [];
 
@@ -379,39 +381,30 @@ export function AssessmentProvider({
           clientDispatchTimestamp: Date.now(),
         };
 
-        const res = await fetch("/api/audit", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            candidateId,
-            applicant,
-            sessionMetadata: {
-              sessionId,
-              startedAtIso: sessionStartedAtIso,
-              restartCount: resetEvents.length,
-              violationsLog: violations,
-              resetEvents,
-              preResetResponses,
-              q20GateDecisionLatencySec:
-                overrideGateLatency ?? q20GateDecisionLatencySec ?? 0,
-              abandonmentReasonSelected:
-                overrideAbandonReason ?? abandonmentReasonSelected,
-              mandatoryCount,
-              optionalPoolCount: optionalPool.length,
-            },
-            clientNetworkInfo,
-            responses: finalResponses,
-          }),
+        const profile = await generateClientAuditProfile({
+          candidateId,
+          applicant,
+          sessionMetadata: {
+            sessionId,
+            startedAtIso: sessionStartedAtIso,
+            restartCount: resetEvents.length,
+            violationsLog: violations,
+            resetEvents,
+            preResetResponses,
+            q20GateDecisionLatencySec:
+              overrideGateLatency ?? q20GateDecisionLatencySec ?? 0,
+            abandonmentReasonSelected:
+              overrideAbandonReason ?? abandonmentReasonSelected,
+            mandatoryCount,
+            optionalPoolCount: optionalPool.length,
+          },
+          clientNetworkInfo,
+          responses: finalResponses,
         });
 
-        if (!res.ok) {
-          throw new Error(`Audit submission failed (${res.status})`);
-        }
-        const data = await res.json();
-        if (data.auditProfile) {
-          pendingAuditProfileRef.current = data.auditProfile;
-          setAuditProfile(data.auditProfile);
-        }
+        saveAuditProfile(profile);
+        pendingAuditProfileRef.current = profile;
+        setAuditProfile(profile);
       } catch (err) {
         setAuditError(err instanceof Error ? err.message : "Failed to submit audit");
       } finally {

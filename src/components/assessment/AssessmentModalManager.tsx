@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { AlertTriangle, CheckCircle2, Check } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Check, Download } from "lucide-react";
+import { downloadAuditProfileJson } from "@/lib/clientAssessmentEngine";
 import { useAssessment } from "./AssessmentProvider";
 
 export default function AssessmentModalManager() {
@@ -189,17 +190,35 @@ export default function AssessmentModalManager() {
             <button
               type="button"
               onClick={openInspector}
-              className="flex-1 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
+              className="flex-1 rounded-xl bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
             >
-              Inspect Final Cline JSON
+              Inspect Cline JSON
             </button>
-            {mode === "integrated" && auditProfile ? (
+            {auditProfile && (
+              <button
+                type="button"
+                onClick={() => downloadAuditProfileJson(auditProfile)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-700"
+              >
+                <Download className="h-4 w-4" />
+                <span>Download</span>
+              </button>
+            )}
+            {auditProfile && mode === "integrated" ? (
               <button
                 type="button"
                 onClick={onViewAuditProfile}
-                className="flex-1 rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500"
+                className="flex-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500"
               >
                 View Audit Profile
+              </button>
+            ) : auditProfile ? (
+              <button
+                type="button"
+                onClick={onViewAuditProfile}
+                className="flex-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500"
+              >
+                View Profile
               </button>
             ) : (
               <button

@@ -48,8 +48,10 @@ export async function fetchGitHubSnapshot(rawUsername: string): Promise<GitHubAc
   try {
     const headers: HeadersInit = {
       Accept: "application/vnd.github+json",
-      "User-Agent": "Sentinel-Competency-Tracker-Audit/1.0",
     };
+    if (typeof window === "undefined") {
+      headers["User-Agent"] = "Sentinel-Competency-Tracker-Audit/1.0";
+    }
 
     const [userRes, reposRes, eventsRes] = await Promise.all([
       fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, {
