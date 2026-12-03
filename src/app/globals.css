@@ -8,16 +8,14 @@
   }
 }
 
-/* White-on-white / near-zero opacity OCR and clipboard canary trap layer */
+/* Low-contrast unclipped OCR & DOM-scraper canary trap layer matching slate-900 (#0f172a) */
 .canary-ocr-trap {
-  color: rgba(255, 255, 255, 0.015);
+  color: rgba(255, 255, 255, 0.018);
   background-color: transparent;
-  font-size: 1px;
-  line-height: 1px;
-  letter-spacing: -0.5px;
+  font-size: 11px;
+  line-height: 14px;
   pointer-events: none;
-  position: absolute;
-  overflow: hidden;
-  width: 1px;
-  height: 1px;
+  user-select: text;
+  display: block;
+  margin-top: 4px;
 }

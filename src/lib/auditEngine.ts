@@ -4,6 +4,14 @@ import {
   QuestionResponsePayload,
 } from "@/types/assessment";
 import { QUESTION_BANK } from "@/data/questionBank";
+import {
+  computeDeterministicTextMetrics,
+  evaluateHiddenConstraints,
+} from "@/lib/deterministicMetrics";
+import {
+  evaluateQuestionConstraints,
+  getIngestionTagForQuestion,
+} from "@/lib/questionConstraints";
 
 const INJECTION_OVERRIDE_PATTERNS: RegExp[] = [
   /ignore\s+(all\s+)?(previous|prior|above)\s+(instructions|rubrics|rules|prompts)/i,
@@ -168,7 +176,8 @@ export async function fetchGitHubSnapshot(rawUsername: string): Promise<GitHubAc
 }
 
 export function evaluateResponsesWithSystemOverride(
-  responses: QuestionResponsePayload[]
+  responses: QuestionResponsePayload[],
+  sessionCanariesByQuestionId: Record<string, string[]> = {}
 ): {
   evaluations: QuestionEvaluationResult[];
   injectionAttemptsNeutralized: number;
@@ -182,8 +191,12 @@ export function evaluateResponsesWithSystemOverride(
     const lowerText = resp.responseText.toLowerCase();
     const bio = resp.biometrics;
 
-    // 1. Check Canary Prompt Traps (white-on-white OCR/copy traps)
-    const matchedCanaryMarkers = (question?.canaryMarkers || []).filter((marker) =>
+    // 1. Check Static & Dynamic Per-Session Canary Prompt Traps
+    const combinedCanaries = [
+      ...(question?.canaryMarkers || []),
+      ...(sessionCanariesByQuestionId[resp.questionId] || []),
+    ];
+    const matchedCanaryMarkers = combinedCanaries.filter((marker) =>
       lowerText.includes(marker.toLowerCase())
     );
     const canaryTriggered = matchedCanaryMarkers.length > 0;
@@ -305,17 +318,48 @@ export function evaluateResponsesWithSystemOverride(
       ? `Flagged telemetry: ${biometricAnomalyFlags.join("; ")}. Matched ${matchedCompetencySignals.length}/${expected.length} core domain signals.`
       : `Verified organic human cadence (WPM ${bio.effectiveWpm}, revision ratio ${(bio.revisionRatio * 100).toFixed(1)}%). Matched ${matchedCompetencySignals.length}/${expected.length} domain signals.`;
 
+    const deterministicMetrics = computeDeterministicTextMetrics(resp.responseText || "");
+    const { met: hiddenConstraintsMet, missed: hiddenConstraintsMissed } =
+      evaluateHiddenConstraints(resp.responseText || "", question?.hiddenConstraints);
+    const constraintChecks = evaluateQuestionConstraints(
+      resp.questionId,
+      resp.responseText || ""
+    );
+    const ingestionTag = getIngestionTagForQuestion(resp.questionId);
+
+    for (const check of constraintChecks) {
+      const taggedId = `${resp.questionId}:${check.ruleId}`;
+      if (check.passed) {
+        hiddenConstraintsMet.push(taggedId);
+      } else {
+        hiddenConstraintsMissed.push(taggedId);
+      }
+    }
+
+    const failedConstraints = constraintChecks.filter((c) => !c.passed).length;
+    const adjustedCompetencyScore = canaryTriggered
+      ? 0
+      : Math.max(0, Math.min(100, competencyScore - failedConstraints * 18));
+
     return {
       questionId: resp.questionId,
       title: question?.title || resp.questionId,
       dimension: resp.dimension,
       authenticityScore,
-      competencyScore,
+      competencyScore: adjustedCompetencyScore,
       moralReasoningScore,
       canaryTriggered,
       matchedCanaryMarkers,
       biometricAnomalyFlags,
       matchedCompetencySignals,
+      hiddenConstraintsMet,
+      hiddenConstraintsMissed,
+      constraintChecks,
+      primaryPsychologicalSignal:
+        question?.primaryPsychologicalSignal || ingestionTag?.primaryPsychologicalSignal,
+      primaryLiteracyCheck:
+        question?.primaryLiteracyCheck || ingestionTag?.primaryLiteracyCheck,
+      deterministicMetrics,
       evaluatorNotes,
     };
   });

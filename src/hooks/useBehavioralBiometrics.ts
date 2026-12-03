@@ -38,6 +38,20 @@ export function useBehavioralBiometrics(questionId: string, serverIssuedTimestam
   const deleteCountRef = useRef<number>(0);
   const consecutiveUltraFastCountRef = useRef<number>(0);
   const burstEventsDetectedRef = useRef<number>(0);
+  const interParagraphPausesOver3sRef = useRef<number>(0);
+  const lastNonModifierCategoryRef = useRef<KeystrokeSample["keyCategory"] | null>(null);
+  const currentBurstWordsRef = useRef<number>(0);
+  const burstWordCountsRef = useRef<number[]>([]);
+  const inWordTokenRef = useRef<boolean>(false);
+  const inPlaceTypoEditsRef = useRef<number>(0);
+  const structuralCursorRevisionsRef = useRef<number>(0);
+  const cursorRepositionedRef = useRef<boolean>(false);
+  const printableKeysSinceLastChangeRef = useRef<number>(0);
+  const unmatchedInputCharsRef = useRef<number>(0);
+  const multiCharInputEventsRef = useRef<number>(0);
+  const viewportMouseLeaveCountRef = useRef<number>(0);
+  const sidePanelResizeEventsRef = useRef<number>(0);
+  const domMutationAnomaliesRef = useRef<number>(0);
   const blockedClipboardRef = useRef<number>(0);
   const blockedContextMenuRef = useRef<number>(0);
   const blockedSelectionRef = useRef<number>(0);
@@ -53,6 +67,20 @@ export function useBehavioralBiometrics(questionId: string, serverIssuedTimestam
     deleteCountRef.current = 0;
     consecutiveUltraFastCountRef.current = 0;
     burstEventsDetectedRef.current = 0;
+    interParagraphPausesOver3sRef.current = 0;
+    lastNonModifierCategoryRef.current = null;
+    currentBurstWordsRef.current = 0;
+    burstWordCountsRef.current = [];
+    inWordTokenRef.current = false;
+    inPlaceTypoEditsRef.current = 0;
+    structuralCursorRevisionsRef.current = 0;
+    cursorRepositionedRef.current = false;
+    printableKeysSinceLastChangeRef.current = 0;
+    unmatchedInputCharsRef.current = 0;
+    multiCharInputEventsRef.current = 0;
+    viewportMouseLeaveCountRef.current = 0;
+    sidePanelResizeEventsRef.current = 0;
+    domMutationAnomaliesRef.current = 0;
     blockedClipboardRef.current = 0;
     blockedContextMenuRef.current = 0;
     blockedSelectionRef.current = 0;
@@ -68,6 +96,58 @@ export function useBehavioralBiometrics(questionId: string, serverIssuedTimestam
 
     const flightMs =
       lastKeyDownTimeRef.current !== null ? Math.max(0, now - lastKeyDownTimeRef.current) : 0;
+
+    // Track continuous typing bursts (separated by >2s pauses) and words per burst
+    if (lastKeyDownTimeRef.current !== null && flightMs > 2000 && currentBurstWordsRef.current > 0) {
+      burstWordCountsRef.current.push(currentBurstWordsRef.current);
+      currentBurstWordsRef.current = 0;
+      inWordTokenRef.current = false;
+    }
+
+    if (category === "char") {
+      printableKeysSinceLastChangeRef.current += 1;
+      if (e.key === " ") {
+        inWordTokenRef.current = false;
+      } else if (!inWordTokenRef.current && /[A-Za-z0-9]/.test(e.key)) {
+        inWordTokenRef.current = true;
+        currentBurstWordsRef.current += 1;
+      }
+    } else if (category === "enter") {
+      printableKeysSinceLastChangeRef.current += 1;
+      inWordTokenRef.current = false;
+    }
+
+    // Differentiate sequential in-place typo edits from cursor-navigated structural revisions
+    const target = e.currentTarget;
+    const atTail =
+      target && typeof target.selectionStart === "number" && typeof target.value === "string"
+        ? target.selectionStart >= target.value.length
+        : !cursorRepositionedRef.current;
+
+    if (category === "navigation") {
+      cursorRepositionedRef.current = true;
+    } else if (category === "backspace" || category === "delete") {
+      if (!atTail || cursorRepositionedRef.current) {
+        structuralCursorRevisionsRef.current += 1;
+      } else {
+        inPlaceTypoEditsRef.current += 1;
+      }
+    } else if (category === "char" && atTail) {
+      cursorRepositionedRef.current = false;
+    }
+
+    if (
+      lastKeyDownTimeRef.current !== null &&
+      flightMs > 3000 &&
+      category !== "modifier" &&
+      (lastNonModifierCategoryRef.current === "enter" || category === "enter")
+    ) {
+      interParagraphPausesOver3sRef.current += 1;
+    }
+
+    if (category !== "modifier") {
+      lastNonModifierCategoryRef.current = category;
+    }
 
     if (category === "char" && lastKeyDownTimeRef.current !== null && flightMs < 12) {
       consecutiveUltraFastCountRef.current += 1;
@@ -114,6 +194,40 @@ export function useBehavioralBiometrics(questionId: string, serverIssuedTimestam
     blockedSelectionRef.current += 1;
   }, []);
 
+  const recordBeforeInput = useCallback((e: React.FormEvent<HTMLTextAreaElement>) => {
+    const native = e.nativeEvent as InputEvent | undefined;
+    if (!native) return;
+    const dataLen = typeof native.data === "string" ? native.data.length : 0;
+    if (
+      dataLen > 1 ||
+      native.inputType === "insertFromPaste" ||
+      native.inputType === "insertReplacementText"
+    ) {
+      multiCharInputEventsRef.current += 1;
+    }
+  }, []);
+
+  const recordTextChange = useCallback((prevLength: number, nextLength: number) => {
+    const addedChars = Math.max(0, nextLength - prevLength);
+    const expectedKeys = printableKeysSinceLastChangeRef.current;
+    printableKeysSinceLastChangeRef.current = 0;
+    if (addedChars > Math.max(1, expectedKeys)) {
+      unmatchedInputCharsRef.current += addedChars - expectedKeys;
+    }
+  }, []);
+
+  const recordViewportMouseLeave = useCallback(() => {
+    viewportMouseLeaveCountRef.current += 1;
+  }, []);
+
+  const recordSidePanelResize = useCallback(() => {
+    sidePanelResizeEventsRef.current += 1;
+  }, []);
+
+  const recordDomMutationAnomaly = useCallback(() => {
+    domMutationAnomaliesRef.current += 1;
+  }, []);
+
   const compileBiometricsSnapshot = useCallback(
     (finalCharCount: number): QuestionBiometrics => {
       const now = performance.now();
@@ -148,6 +262,15 @@ export function useBehavioralBiometrics(questionId: string, serverIssuedTimestam
       const effectiveWpm =
         effectiveMinutes > 0.03 ? Math.round(finalCharCount / 5 / effectiveMinutes) : 0;
 
+      const allBursts =
+        currentBurstWordsRef.current > 0
+          ? [...burstWordCountsRef.current, currentBurstWordsRef.current]
+          : burstWordCountsRef.current;
+      const meanTypingBurstWords =
+        allBursts.length > 0
+          ? Math.round(computeMean(allBursts) * 10) / 10
+          : Math.round((finalCharCount / 5) * 10) / 10;
+
       return {
         questionId,
         totalKeystrokes: totalKeys,
@@ -162,6 +285,15 @@ export function useBehavioralBiometrics(questionId: string, serverIssuedTimestam
         activeTypingDurationMs,
         totalElapsedMs,
         effectiveWpm,
+        interParagraphPausesOver3s: interParagraphPausesOver3sRef.current,
+        meanTypingBurstWords,
+        inPlaceTypoEdits: inPlaceTypoEditsRef.current,
+        structuralCursorRevisions: structuralCursorRevisionsRef.current,
+        unmatchedInputChars: unmatchedInputCharsRef.current,
+        multiCharInputEvents: multiCharInputEventsRef.current,
+        viewportMouseLeaveCount: viewportMouseLeaveCountRef.current,
+        sidePanelResizeEvents: sidePanelResizeEventsRef.current,
+        domMutationAnomalies: domMutationAnomaliesRef.current,
         burstEventsDetected: burstEventsDetectedRef.current,
         blockedClipboardAttempts: blockedClipboardRef.current,
         blockedContextMenuAttempts: blockedContextMenuRef.current,
@@ -180,6 +312,11 @@ export function useBehavioralBiometrics(questionId: string, serverIssuedTimestam
     recordBlockedClipboard,
     recordBlockedContextMenu,
     recordBlockedSelection,
+    recordBeforeInput,
+    recordTextChange,
+    recordViewportMouseLeave,
+    recordSidePanelResize,
+    recordDomMutationAnomaly,
     compileBiometricsSnapshot,
   };
 }

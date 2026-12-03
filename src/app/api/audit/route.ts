@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "node:crypto";
 import {
   ApplicantAuditProfile,
   NetworkTelemetrySnapshot,
@@ -10,6 +11,23 @@ import {
   evaluateResponsesWithSystemOverride,
   fetchGitHubSnapshot,
 } from "@/lib/auditEngine";
+import { QUESTION_BANK } from "@/data/questionBank";
+import {
+  buildDeterministicAssessmentPayload,
+  buildMultiTurnAssessmentPayload,
+} from "@/lib/deterministicMetrics";
+import {
+  generateMultiTurnPsychologicalSynthesis,
+  generatePsychologicalSynthesis,
+} from "@/lib/psychologicalSynthesis";
+import { analyzeOverlayRisk } from "@/lib/overlayDetection";
+import { getSessionCanaries } from "@/lib/sessionCanaryStore";
+import {
+  computeDiscretionaryEffort,
+  computeFrictionTelemetry,
+  computeResilienceAndInitiative,
+} from "@/lib/resilienceAndFriction";
+import type { ResetEvent } from "@/types/assessment";
 
 const RUNTIME_AUDIT_PROFILES: ApplicantAuditProfile[] = [];
 
@@ -34,14 +52,98 @@ export async function POST(request: NextRequest) {
     startedAtIso: string;
     restartCount: number;
     violationsLog: SecurityViolationEvent[];
+    resetEvents?: ResetEvent[];
+    preResetResponses?: QuestionResponsePayload[];
+    q20GateDecisionLatencySec?: number;
+    abandonmentReasonSelected?: string;
+    mandatoryCount?: number;
+    optionalPoolCount?: number;
   };
   const clientNet = body.clientNetworkInfo;
   const responses = (body.responses || []) as QuestionResponsePayload[];
 
-  const [githubSnapshot, evalResult] = await Promise.all([
-    fetchGitHubSnapshot(applicant.githubUsername || ""),
-    Promise.resolve(evaluateResponsesWithSystemOverride(responses)),
-  ]);
+  const candidateId =
+    typeof body.candidateId === "string" && body.candidateId.trim()
+      ? body.candidateId.trim()
+      : crypto.randomUUID();
+
+  const ROLE_TARGET_SLUG_MAP: Record<RoleCategory, string> = {
+    "finance-operations": "finance_controls_operations_lead",
+    "fullstack-engineer": "senior_fullstack_engineer",
+    "security-architect": "principal_security_architect",
+    "ai-systems-engineer": "applied_ai_systems_engineer",
+    "product-operations": "senior_operations_lead",
+  };
+
+  // Stage 1: Pure deterministic metric computation (readability, pronoun ratios, telemetry, hidden constraints, multi-turn shifts)
+  const deterministicPayload = buildDeterministicAssessmentPayload({
+    candidateId,
+    assessmentModule: `${applicant.role}_v1`,
+    responses,
+    questionBank: QUESTION_BANK,
+    violations: sessionMetadata.violationsLog || [],
+  });
+
+  const multiTurnPayload = buildMultiTurnAssessmentPayload({
+    candidateId,
+    targetRole: ROLE_TARGET_SLUG_MAP[applicant.role] || applicant.role,
+    cohortBaselineVersion: "v2.4",
+    responses,
+  });
+
+  const sessionCanariesByQuestionId = getSessionCanaries(sessionMetadata.sessionId);
+
+  // Stage 2: Psychological synthesis & overlay forensics using pre-computed numbers + raw text
+  const [githubSnapshot, evalResult, psychologicalSynthesis, multiTurnSynthesis] =
+    await Promise.all([
+      fetchGitHubSnapshot(applicant.githubUsername || ""),
+      Promise.resolve(
+        evaluateResponsesWithSystemOverride(responses, sessionCanariesByQuestionId)
+      ),
+      generatePsychologicalSynthesis(deterministicPayload),
+      generateMultiTurnPsychologicalSynthesis(multiTurnPayload),
+    ]);
+
+  const overlayRiskReport = analyzeOverlayRisk({
+    responses,
+    applicationSummary: applicant.applicationSummary || "",
+    sessionCanariesByQuestionId,
+  });
+
+  const mandatoryCount =
+    sessionMetadata.mandatoryCount ?? (applicant.role === "finance-operations" ? 20 : 10);
+  const optionalPoolCount =
+    sessionMetadata.optionalPoolCount ?? (applicant.role === "finance-operations" ? 30 : 15);
+
+  const { assessment_structure, discretionary_effort } = computeDiscretionaryEffort({
+    mandatoryCount,
+    optionalPoolCount,
+    responses,
+    evaluations,
+    q20GateDecisionLatencySec: sessionMetadata.q20GateDecisionLatencySec ?? 0,
+    abandonmentReasonSelected: sessionMetadata.abandonmentReasonSelected ?? "none",
+  });
+
+  const resilienceAndInitiative = computeResilienceAndInitiative({
+    responses,
+    optionalCompletedCount: discretionary_effort.optional_questions_completed,
+  });
+
+  const preResetEvalResult =
+    sessionMetadata.preResetResponses && sessionMetadata.preResetResponses.length > 0
+      ? evaluateResponsesWithSystemOverride(
+          sessionMetadata.preResetResponses,
+          sessionCanariesByQuestionId
+        )
+      : null;
+
+  const frictionTelemetry = computeFrictionTelemetry({
+    resetEvents: sessionMetadata.resetEvents || [],
+    preResetResponses: sessionMetadata.preResetResponses || [],
+    postResetResponses: responses,
+    preResetEvaluations: preResetEvalResult?.evaluations || [],
+    postResetEvaluations: evaluations,
+  });
 
   const { evaluations, injectionAttemptsNeutralized, canaryTrapsTriggered } = evalResult;
   const count = Math.max(1, evaluations.length);
@@ -88,10 +190,15 @@ export async function POST(request: NextRequest) {
     canaryTrapsTriggered > 0 ||
     injectionAttemptsNeutralized > 0 ||
     authenticityIndex < 45 ||
-    clientNet.webdriverDetected
+    clientNet.webdriverDetected ||
+    overlayRiskReport.riskTier === "CRITICAL"
   ) {
     recommendation = "REJECT_INTEGRITY_FAILURE";
-  } else if (compositeDecisionScore >= 72 && authenticityIndex >= 75) {
+  } else if (
+    compositeDecisionScore >= 72 &&
+    authenticityIndex >= 75 &&
+    overlayRiskReport.riskTier === "LOW"
+  ) {
     recommendation = "ADVANCE_TO_FINAL_STAGE";
   } else if (technicalCompetencyIndex < 40) {
     recommendation = "REJECT_COMPETENCY_THRESHOLD";
@@ -135,6 +242,7 @@ export async function POST(request: NextRequest) {
       .toString(36)
       .substring(2, 6)
       .toUpperCase()}`,
+    candidateId,
     applicant,
     sessionMetadata: {
       ...sessionMetadata,
@@ -161,6 +269,15 @@ export async function POST(request: NextRequest) {
     githubSnapshot,
     questionEvaluations: evaluations,
     rawResponses: responses,
+    deterministicPayload,
+    psychologicalSynthesis,
+    multiTurnPayload,
+    multiTurnSynthesis,
+    overlayRiskReport,
+    assessmentStructure: assessment_structure,
+    discretionaryEffort: discretionary_effort,
+    resilienceAndInitiative,
+    frictionTelemetry,
   };
 
   RUNTIME_AUDIT_PROFILES.unshift(auditProfile);

@@ -14,6 +14,8 @@ import {
   AlertTriangle,
   XCircle,
   RotateCcw,
+  Brain,
+  Code2,
 } from "lucide-react";
 
 interface AuditProfileDashboardProps {
@@ -30,6 +32,7 @@ export default function AuditProfileDashboard({
   onStartNewApplicant,
 }: AuditProfileDashboardProps) {
   const [selectedQuestionIdx, setSelectedQuestionIdx] = useState<number>(0);
+  const [showPayloadJson, setShowPayloadJson] = useState<boolean>(false);
 
   const badgeStyle =
     profile.recommendation === "ADVANCE_TO_FINAL_STAGE"
@@ -336,6 +339,324 @@ export default function AuditProfileDashboard({
         </div>
       </div>
 
+      {/* Deterministic Metrics + Separated Psychological Narrative Synthesis */}
+      {profile.deterministicPayload && profile.psychologicalSynthesis && (
+        <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-white">
+              <Brain className="h-4 w-4 text-indigo-400" />
+              <span>Deterministic Linguistic Telemetry &amp; Psychological Synthesis</span>
+              <span className="rounded border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 font-mono text-[10px] uppercase text-indigo-300">
+                {profile.psychologicalSynthesis.mode}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowPayloadJson((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-xs text-slate-300 transition hover:border-cyan-500/50 hover:text-cyan-300"
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              <span>{showPayloadJson ? "Hide LLM Input JSON" : "Inspect Pre-Computed LLM JSON"}</span>
+            </button>
+          </div>
+
+          <div className="mt-4 grid gap-3 font-mono text-xs sm:grid-cols-2 lg:grid-cols-5">
+            <div className="rounded border border-slate-800 bg-slate-950 p-3">
+              <div className="text-slate-500">Flesch-Kincaid Grade</div>
+              <div className="mt-1 text-lg font-bold text-cyan-300">
+                {profile.deterministicPayload.competency_metrics.flesch_kincaid_grade}
+              </div>
+              <div className="text-[11px] text-slate-500">
+                {profile.deterministicPayload.linguistic_metrics.word_count} words •{" "}
+                {profile.deterministicPayload.linguistic_metrics.syllable_count} syllables
+              </div>
+            </div>
+            <div className="rounded border border-slate-800 bg-slate-950 p-3">
+              <div className="text-slate-500">Sentence Length σ</div>
+              <div className="mt-1 text-lg font-bold text-emerald-300">
+                {profile.deterministicPayload.competency_metrics.sentence_length_std_dev}
+              </div>
+              <div className="text-[11px] text-slate-500">
+                μ={profile.deterministicPayload.linguistic_metrics.sentence_length_mean} w/sent
+              </div>
+            </div>
+            <div className="rounded border border-slate-800 bg-slate-950 p-3">
+              <div className="text-slate-500">Ownership / Pronouns</div>
+              <div className="mt-1 text-lg font-bold text-indigo-300">
+                {Math.round(profile.deterministicPayload.linguistic_metrics.pronoun_ratios.ownershipIndex * 100)}%
+              </div>
+              <div className="text-[11px] text-slate-500">
+                1st:{" "}
+                {profile.deterministicPayload.linguistic_metrics.pronoun_ratios.firstPersonSingularCount +
+                  profile.deterministicPayload.linguistic_metrics.pronoun_ratios.firstPersonPluralCount}{" "}
+                • 2nd: {profile.deterministicPayload.linguistic_metrics.pronoun_ratios.secondPersonCount} •
+                3rd: {profile.deterministicPayload.linguistic_metrics.pronoun_ratios.thirdPersonCount}
+              </div>
+            </div>
+            <div className="rounded border border-slate-800 bg-slate-950 p-3">
+              <div className="text-slate-500">Planning / Typing / Pauses</div>
+              <div className="mt-1 text-sm font-bold text-amber-300">
+                {profile.deterministicPayload.telemetry.reading_and_planning_latency_sec}s /{" "}
+                {profile.deterministicPayload.telemetry.active_typing_duration_sec}s
+              </div>
+              <div className="text-[11px] text-slate-500">
+                Pauses &gt;3s: {profile.deterministicPayload.telemetry.inter_paragraph_pauses_over_3s} •
+                BS/Char: {profile.deterministicPayload.telemetry.backspace_to_char_ratio}
+              </div>
+            </div>
+            <div className="rounded border border-slate-800 bg-slate-950 p-3">
+              <div className="text-slate-500">Hidden Constraints</div>
+              <div className="mt-1 text-sm font-bold text-emerald-300">
+                {profile.deterministicPayload.competency_metrics.hidden_constraints_met.length} Met
+                {" / "}
+                <span className="text-rose-300">
+                  {profile.deterministicPayload.competency_metrics.hidden_constraints_missed.length} Missed
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-500">
+                Tab Blurs: {profile.deterministicPayload.telemetry.tab_blur_events}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 rounded-lg border border-indigo-500/20 bg-slate-950/90 p-4">
+            <div className="font-mono text-xs font-semibold uppercase text-indigo-300">
+              Psychological &amp; Accountability Narrative ({profile.psychologicalSynthesis.model})
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-slate-200">
+              {profile.psychologicalSynthesis.narrative}
+            </p>
+            <p className="mt-2 font-mono text-xs text-slate-400">
+              {profile.psychologicalSynthesis.accountabilityAndToneAssessment}
+            </p>
+          </div>
+
+          {showPayloadJson && (
+            <pre className="mt-4 max-h-96 overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-4 font-mono text-[11px] text-cyan-200">
+              {JSON.stringify(
+                {
+                  deterministicPayload: profile.deterministicPayload,
+                  multiTurnPayload: profile.multiTurnPayload,
+                },
+                null,
+                2
+              )}
+            </pre>
+          )}
+        </div>
+      )}
+
+      {profile.multiTurnPayload && profile.multiTurnSynthesis && (
+        <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-white">
+              <Activity className="h-4 w-4 text-amber-400" />
+              <span>Multi-Turn Adversarial Shift &amp; Advanced Keystroke Telemetry</span>
+              <span className="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] uppercase text-amber-300">
+                {profile.multiTurnPayload.target_role} • {profile.multiTurnPayload.cohort_baseline_version}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-3 font-mono text-xs sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded border border-slate-800 bg-slate-950 p-3">
+              <div className="text-slate-500">Burst / Typo / Cursor Edits</div>
+              <div className="mt-1 text-sm font-bold text-cyan-300">
+                {profile.multiTurnPayload.telemetry_advanced.mean_typing_burst_words} w/burst
+              </div>
+              <div className="text-[11px] text-slate-500">
+                In-place typos: {profile.multiTurnPayload.telemetry_advanced.in_place_typo_edits} • Cursor
+                revs: {profile.multiTurnPayload.telemetry_advanced.structural_cursor_revisions}
+              </div>
+            </div>
+            <div className="rounded border border-slate-800 bg-slate-950 p-3">
+              <div className="text-slate-500">Turn 1→2 Latency Delta</div>
+              <div className="mt-1 text-lg font-bold text-amber-300">
+                {profile.multiTurnPayload.telemetry_advanced.latency_delta_turn_1_vs_turn_2_sec}s
+              </div>
+              <div className="text-[11px] text-slate-500">Negative = faster reactive Turn 2</div>
+            </div>
+            <div className="rounded border border-slate-800 bg-slate-950 p-3">
+              <div className="text-slate-500">Action / Abstraction &amp; Hedging</div>
+              <div className="mt-1 text-sm font-bold text-emerald-300">
+                Ratio: {profile.multiTurnPayload.linguistic_ratios.action_to_abstraction_ratio}
+              </div>
+              <div className="text-[11px] text-slate-500">
+                Epistemic hedging: {profile.multiTurnPayload.linguistic_ratios.epistemic_hedging_score}
+              </div>
+            </div>
+            <div className="rounded border border-slate-800 bg-slate-950 p-3">
+              <div className="text-slate-500">Turn 1→2 Pronoun &amp; Passive Δ</div>
+              <div className="mt-1 text-sm font-bold text-indigo-300">
+                1st-Plur Δ:{" "}
+                {profile.multiTurnPayload.linguistic_ratios.turn_1_to_turn_2_pronoun_shift.first_person_plural_delta}
+              </div>
+              <div className="text-[11px] text-slate-500">
+                Defensive Passive Δ:{" "}
+                {profile.multiTurnPayload.linguistic_ratios.turn_1_to_turn_2_pronoun_shift.defensive_passive_delta}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 rounded-lg border border-amber-500/20 bg-slate-950/90 p-4">
+            <div className="font-mono text-xs font-semibold uppercase text-amber-300">
+              Multi-Turn Stress-Shift Narrative ({profile.multiTurnSynthesis.mode})
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-slate-200">
+              {profile.multiTurnSynthesis.narrative}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {profile.overlayRiskReport && (
+        <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-white">
+              <ShieldAlert className="h-4 w-4 text-rose-400" />
+              <span>AI Overlay &amp; External Chatbot Forensics</span>
+            </div>
+            <div className="flex items-center gap-2 font-mono text-xs">
+              <span
+                className={`rounded border px-2.5 py-0.5 font-bold ${
+                  profile.overlayRiskReport.riskTier === "CRITICAL" ||
+                  profile.overlayRiskReport.riskTier === "HIGH"
+                    ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
+                    : profile.overlayRiskReport.riskTier === "MODERATE"
+                    ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                    : "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                }`}
+              >
+                RISK: {profile.overlayRiskReport.riskTier} ({profile.overlayRiskReport.overlayRiskScore}/100)
+              </span>
+              <span className="rounded border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-slate-300">
+                {profile.overlayRiskReport.recommendedAction.replace(/_/g, " ")}
+              </span>
+            </div>
+          </div>
+
+          {profile.overlayRiskReport.detectedVectors.length > 0 ? (
+            <div className="mt-4 space-y-2 font-mono text-xs">
+              <div className="flex flex-wrap gap-1.5">
+                {profile.overlayRiskReport.detectedVectors.map((vec) => (
+                  <span
+                    key={vec}
+                    className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-rose-300"
+                  >
+                    {vec}
+                  </span>
+                ))}
+              </div>
+              <div className="space-y-1 pt-1 text-slate-300">
+                {profile.overlayRiskReport.evidenceDetails.map((detail, i) => (
+                  <div key={i} className="rounded border border-slate-800 bg-slate-950 px-3 py-1.5">
+                    {detail}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="mt-3 font-mono text-xs text-emerald-400">
+              No overlay injection, unmatched input stream, side-panel resize, or transcription-cadence anomalies detected.
+            </p>
+          )}
+        </div>
+      )}
+
+      {(profile.discretionaryEffort ||
+        profile.resilienceAndInitiative ||
+        profile.frictionTelemetry) && (
+        <div className="grid gap-6 lg:grid-cols-3">
+          {profile.discretionaryEffort && profile.assessmentStructure && (
+            <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-5 font-mono text-xs">
+              <div className="font-sans text-sm font-semibold text-white">
+                Discretionary Effort (Q20 Gate)
+              </div>
+              <div className="mt-3 space-y-2">
+                <div className="flex justify-between border-b border-slate-800 pb-1">
+                  <span className="text-slate-500">Answered / Opt Pool:</span>
+                  <span className="text-emerald-300">
+                    {profile.assessmentStructure.total_answered} total ({profile.discretionaryEffort.optional_questions_completed}/{profile.assessmentStructure.optional_pool_count})
+                  </span>
+                </div>
+                <div className="flex justify-between border-b border-slate-800 pb-1">
+                  <span className="text-slate-500">Gate Latency / Exit:</span>
+                  <span className="text-slate-200">
+                    {profile.discretionaryEffort.q20_gate_decision_latency_sec}s • {profile.discretionaryEffort.exit_question_id}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Mand vs Opt Acc:</span>
+                  <span className="text-cyan-300">
+                    {profile.discretionaryEffort.quality_retention_delta.constraint_accuracy_mandatory} vs {profile.discretionaryEffort.quality_retention_delta.constraint_accuracy_optional}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {profile.resilienceAndInitiative && (
+            <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-5 font-mono text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-sans text-sm font-semibold text-white">Resilience &amp; Initiative</span>
+                <span className="rounded border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[10px] uppercase text-indigo-300">
+                  {profile.resilienceAndInitiative.initiative_archetype}
+                </span>
+              </div>
+              <div className="mt-3 space-y-2">
+                <div className="flex justify-between border-b border-slate-800 pb-1">
+                  <span className="text-slate-500">Stability / TTFK Ratio:</span>
+                  <span className="text-emerald-300">
+                    {profile.resilienceAndInitiative.cadence_stability_index} / {profile.resilienceAndInitiative.ttfk_planning_ratio}
+                  </span>
+                </div>
+                <div className="flex justify-between border-b border-slate-800 pb-1">
+                  <span className="text-slate-500">2nd-Order / Deprioritize:</span>
+                  <span className="text-slate-200">
+                    {profile.resilienceAndInitiative.second_order_actions_detected} / {profile.resilienceAndInitiative.explicit_deprioritization_count}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Threat/Challenge &amp; Burnout:</span>
+                  <span className="text-amber-300">
+                    {profile.resilienceAndInitiative.threat_vs_challenge_ratio} • {profile.resilienceAndInitiative.burnout_risk_flag.toUpperCase()}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {profile.frictionTelemetry && (
+            <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-5 font-mono text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-sans text-sm font-semibold text-white">Friction &amp; Recovery</span>
+                <span className="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] uppercase text-amber-300">
+                  {profile.frictionTelemetry.friction_archetype}
+                </span>
+              </div>
+              <div className="mt-3 space-y-2">
+                <div className="flex justify-between border-b border-slate-800 pb-1">
+                  <span className="text-slate-500">Focus Resets:</span>
+                  <span className="text-slate-200">{profile.frictionTelemetry.total_focus_resets}</span>
+                </div>
+                <div className="flex justify-between border-b border-slate-800 pb-1">
+                  <span className="text-slate-500">Word Retention / Spike:</span>
+                  <span className="text-cyan-300">
+                    {profile.frictionTelemetry.post_reset_deltas.word_count_retention_ratio}x • {Math.round(profile.frictionTelemetry.post_reset_deltas.typing_speed_spike_pct * 100)}%
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Sentiment / Acc Shift:</span>
+                  <span className="text-slate-200">
+                    {profile.frictionTelemetry.post_reset_deltas.sentiment_polarity_shift} / {profile.frictionTelemetry.post_reset_deltas.constraint_accuracy_shift}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Per-Question Behavioral Biometric & Socratic Evaluation Inspector */}
       <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -375,12 +696,53 @@ export default function AuditProfileDashboard({
                     {activeRaw.wordCount} words • {activeRaw.charCount} chars
                   </span>
                 </div>
+                {(activeEval.primaryPsychologicalSignal || activeEval.primaryLiteracyCheck) && (
+                  <div className="mt-1.5 flex flex-wrap gap-1.5 font-mono text-[10px]">
+                    {activeEval.primaryPsychologicalSignal && (
+                      <span className="rounded border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-indigo-300">
+                        Psych Signal: {activeEval.primaryPsychologicalSignal}
+                      </span>
+                    )}
+                    {activeEval.primaryLiteracyCheck && (
+                      <span className="rounded border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-cyan-300">
+                        Literacy Check: {activeEval.primaryLiteracyCheck}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <h3 className="mt-1 text-base font-semibold text-white">
                   {activeEval.title}
                 </h3>
                 <p className="mt-3 whitespace-pre-wrap rounded border border-slate-900 bg-slate-900/60 p-3.5 font-mono text-xs leading-relaxed text-slate-200">
                   {activeRaw.responseText || "[Empty / Timed-out submission]"}
                 </p>
+                {activeEval.constraintChecks && activeEval.constraintChecks.length > 0 && (
+                  <div className="mt-3 space-y-1.5 font-mono text-xs">
+                    <div className="text-[11px] font-semibold uppercase text-slate-400">
+                      Deterministic Constraint Checks
+                    </div>
+                    {activeEval.constraintChecks.map((chk) => (
+                      <div
+                        key={chk.ruleId}
+                        className={`flex items-start justify-between gap-2 rounded border px-2.5 py-1.5 ${
+                          chk.passed
+                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                            : "border-rose-500/30 bg-rose-500/10 text-rose-300"
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          {chk.passed ? (
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                          ) : (
+                            <XCircle className="h-3.5 w-3.5 shrink-0" />
+                          )}
+                          <span>{chk.label}</span>
+                        </div>
+                        <span className="text-[11px] opacity-85">{chk.detail}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="rounded-lg border border-slate-800 bg-slate-950 p-4 font-mono text-xs">
@@ -454,6 +816,29 @@ export default function AuditProfileDashboard({
                     }
                   >
                     {activeRaw.biometrics.burstEventsDetected}
+                  </span>
+                </div>
+                <div className="flex justify-between border-b border-slate-900 pb-1.5">
+                  <span className="text-slate-500">Pauses &gt;3s / Tab Blurs:</span>
+                  <span className="text-slate-200">
+                    {activeRaw.biometrics.interParagraphPausesOver3s ?? 0} pauses
+                  </span>
+                </div>
+                {activeEval.deterministicMetrics && (
+                  <div className="flex justify-between border-b border-slate-900 pb-1.5">
+                    <span className="text-slate-500">FK Grade / Sent σ:</span>
+                    <span className="text-cyan-300">
+                      {activeEval.deterministicMetrics.fleschKincaidGrade} / σ
+                      {activeEval.deterministicMetrics.sentenceLengthStdDev}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between border-b border-slate-900 pb-1.5">
+                  <span className="text-slate-500">Unmatched / Overlay Signals:</span>
+                  <span className="text-slate-200">
+                    {activeRaw.biometrics.unmatchedInputChars ?? 0}ch •{" "}
+                    {activeRaw.biometrics.viewportMouseLeaveCount ?? 0} leave •{" "}
+                    {activeRaw.biometrics.sidePanelResizeEvents ?? 0} panel
                   </span>
                 </div>
                 <div className="flex justify-between">
