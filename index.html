@@ -49,30 +49,18 @@
         </div>
       </div>
 
-      <!-- Live Telemetry Badges & Cline Payload Inspector Trigger -->
+      <!-- Live Metrics & Session Summary Trigger -->
       <div class="flex items-center gap-2 sm:gap-3">
         <div class="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-400 mono">
           <span>TTFK:</span>
           <span id="liveTtfk" class="text-slate-200">--</span>
         </div>
-        <div class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-400 mono">
-          <span>RESETS:</span>
-          <span id="liveResets" class="text-amber-400">0</span>
-        </div>
-        <button
-          id="simulateBlurBtn"
-          type="button"
-          class="px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-medium transition cursor-pointer"
-          title="Test the hostile UX focus-loss reset behavior"
-        >
-          Simulate Tab-Blur Reset
-        </button>
         <button
           id="toggleJsonBtn"
           type="button"
           class="px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-medium transition cursor-pointer flex items-center gap-1.5"
         >
-          <span>Cline Payload</span>
+          <span>Session Report</span>
           <span class="px-1.5 py-0.2 rounded bg-indigo-500/30 text-[10px] mono" id="jsonCountBadge">0</span>
         </button>
       </div>
@@ -92,7 +80,7 @@
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
       </svg>
       <p>
-        <strong class="text-slate-200">Focus Lock Active:</strong> Navigating away from this window or switching tabs for more than 1.5 seconds will reset your session and generate a new set of scenarios. Clipboard pasting is disabled.
+        <strong class="text-slate-200">Assessment Guidelines:</strong> Complete each prompt directly in the response field below. Clipboard pasting is disabled.
       </p>
     </div>
 
@@ -224,11 +212,11 @@
     <section id="completeCard" class="hidden bg-slate-900/95 border border-slate-800 rounded-2xl p-6 sm:p-10 shadow-2xl space-y-6">
       <div class="space-y-2 text-center">
         <span class="px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-xs font-semibold mono">
-          TELEMETRY COMPILED FOR CLINE
+          ASSESSMENT COMPLETE
         </span>
         <h2 class="text-2xl font-bold text-white pt-2">Assessment Session Complete</h2>
         <p class="text-sm text-slate-400 max-w-md mx-auto">
-          All linguistic outputs, constraint checks, focus resets, and discretionary effort metrics have been packaged for Cline synthesis.
+          Thank you for completing all sections of this assessment.
         </p>
       </div>
 
@@ -237,50 +225,22 @@
 
       <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
         <button
-          id="openJsonFinalBtn"
+          id="openDiagnosticsFinalBtn"
           type="button"
           class="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition cursor-pointer"
         >
-          Inspect Full Cline JSON Payload
+          View Session Report JSON
         </button>
         <button
           id="restartDemoBtn"
           type="button"
           class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium transition cursor-pointer"
         >
-          Reset Demo Environment
+          Restart Assessment
         </button>
       </div>
     </section>
   </main>
-  <!-- Hostile UX Focus-Reset Overlay Modal -->
-  <div id="resetModal" class="fixed inset-0 z-50 hidden bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="max-w-md w-full bg-slate-900 border border-red-500/40 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5 text-center">
-      <div class="w-12 h-12 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center mx-auto">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-        </svg>
-      </div>
-      <div class="space-y-2">
-        <h3 id="resetModalTitle" class="text-lg font-bold text-white">Focus Lost — Session Reset</h3>
-        <p id="resetModalReason" class="text-sm text-slate-300 leading-relaxed">
-          Focus left the assessment viewport. To maintain integrity, your prior progress was cleared and a new isomorphic question seed has been generated.
-        </p>
-      </div>
-      <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 mono" id="resetMetaStats">
-        Triggered at Q1 | New Seed: SEED-B
-      </div>
-      <button
-        id="acknowledgeResetBtn"
-        type="button"
-        class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-medium text-sm transition cursor-pointer"
-      >
-        Begin New Attempt
-      </button>
-    </div>
-  </div>
-
-
   <!-- Post-Submission Self-Verification Gate Modal -->
   <div id="verifyModal" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
     <div class="max-w-lg w-full bg-slate-900 border border-indigo-500/40 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5">
@@ -313,13 +273,13 @@
     </div>
   </div>
 
-  <!-- Live Cline JSON Payload Drawer Modal -->
+  <!-- Session Report Drawer Modal -->
   <div id="jsonModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="max-w-3xl w-full bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col max-h-[85vh]">
       <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between">
         <div>
-          <h3 class="text-base font-semibold text-white">Cline Ingestion Telemetry JSON</h3>
-          <p class="text-xs text-slate-400">Real-time structured output ready for Python pre-processing & Cline compilation</p>
+          <h3 class="text-base font-semibold text-white">Session Report Data</h3>
+          <p class="text-xs text-slate-400">Session response and timing summary.</p>
         </div>
         <div class="flex items-center gap-2">
           <button
@@ -348,7 +308,7 @@
   </div>
 
   <footer class="w-full border-t border-slate-900 py-3 px-4 text-center text-[11px] text-slate-600 mono">
-    POC VIEWPORT • ROLE-NEUTRAL PSYCHOMETRIC & LITERACY ENGINE
+    STANDARDIZED ASSESSMENT ENVIRONMENT
   </footer>
   <script>
     // =========================================================================
@@ -510,7 +470,7 @@
           id: "M3_Q14",
           tier: "optional",
           module: "reading_constraints",
-          title: "Cognitive Synthesis",
+          title: "Cognitive Summary",
           prompt: "Summarize the core benefit of taking structured notes by hand during complex discussions.",
           bannedPool: [
             ["paper", "pen", "write"],
@@ -608,7 +568,7 @@
           id: "M3_Q39",
           tier: "optional",
           module: "reading_constraints",
-          title: "Precision Synthesis (Regenerated)",
+          title: "Precision Summary",
           prompt: "Describe how small daily habits compound into major long-term results.",
           bannedPool: [
             ["habit", "time", "success"],
@@ -768,20 +728,15 @@
       paste_attempts_blocked: 0,
       active_canary_token: "",
       active_canary_directive: "",
-      blur_timer: null,
-      blur_started_at_ms: null,
-      sub_threshold_blurs_count: 0,
+      away_started_at: null,
+      proctoring_anomalies: [],
+      screenshot_events: [],
+      total_blur_events: 0,
       cumulative_away_ms: 0,
-      untrusted_events_total: 0,
-      induced_friction_fired: false,
-      induced_friction_timer: null,
-      pre_reset_responses: [],
+      last_viewport: { width: window.innerWidth, height: window.innerHeight },
       verify_gate_shown_at: null,
       verify_gate_pause_sec: 0,
       pre_submit_edits_current_q: 0,
-      reset_modal_shown_at: null,
-      total_focus_resets: 0,
-      reset_events: [],
       gate_shown_at: null,
       gate_decision_latency_sec: null,
       opted_into_optional: false,
@@ -792,7 +747,6 @@
       focusDot: document.getElementById("focusDot"),
       sessionSeedLabel: document.getElementById("sessionSeedLabel"),
       liveTtfk: document.getElementById("liveTtfk"),
-      liveResets: document.getElementById("liveResets"),
       progressBar: document.getElementById("progressBar"),
       questionCard: document.getElementById("questionCard"),
       gateCard: document.getElementById("gateCard"),
@@ -809,10 +763,6 @@
       inlineAlert: document.getElementById("inlineAlert"),
       liveConstraintStatus: document.getElementById("liveConstraintStatus"),
       submitAnswerBtn: document.getElementById("submitAnswerBtn"),
-      resetModal: document.getElementById("resetModal"),
-      resetModalReason: document.getElementById("resetModalReason"),
-      resetMetaStats: document.getElementById("resetMetaStats"),
-      acknowledgeResetBtn: document.getElementById("acknowledgeResetBtn"),
       jsonModal: document.getElementById("jsonModal"),
       jsonOutputPre: document.getElementById("jsonOutputPre"),
       jsonCountBadge: document.getElementById("jsonCountBadge"),
@@ -926,10 +876,6 @@
       if (state.telemetry_tracker) {
         state.telemetry_tracker.destroy();
       }
-      if (state.induced_friction_timer) {
-        clearTimeout(state.induced_friction_timer);
-        state.induced_friction_timer = null;
-      }
       state.prompt_loaded_at = Date.now();
       state.paste_attempts_blocked = 0;
       state.verify_gate_shown_at = null;
@@ -938,14 +884,6 @@
       state.active_constraints = generateDynamicConstraints(q.bannedPool, index);
       state.telemetry_tracker = new CompetencyTelemetry(el.responseInput);
 
-      // Standardized Induced System Friction on Q3 (attempt #1)
-      if (index === 2 && state.attempt_number === 1 && !state.induced_friction_fired) {
-        state.induced_friction_fired = true;
-        state.induced_friction_timer = setTimeout(() => {
-          state.induced_friction_timer = null;
-          triggerFocusReset("induced_q3_connection_interrupt", { isInducedSystemFriction: true });
-        }, 1200);
-      }
 
       el.questionCard.classList.remove("hidden");
       el.gateCard.classList.add("hidden");
@@ -1180,6 +1118,9 @@
       const optionalResp = state.responses.filter(r => r.tier === "optional");
       const passedCount = state.responses.filter(r => r.deterministic_checks.constraint_passed).length;
 
+      const totalWords = state.responses.reduce((s, r) => s + r.deterministic_checks.word_count, 0);
+      const meanWords = state.responses.length ? Math.round(totalWords / state.responses.length) : 0;
+
       el.finalSummaryGrid.innerHTML = `
         <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-center">
           <div class="text-xs text-slate-400">Answered</div>
@@ -1194,95 +1135,66 @@
           <div class="text-lg font-bold text-indigo-400 mono mt-0.5">${passedCount} / ${state.responses.length}</div>
         </div>
         <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-center">
-          <div class="text-xs text-slate-400">Focus Resets</div>
-          <div class="text-lg font-bold text-amber-400 mono mt-0.5">${state.total_focus_resets}</div>
+          <div class="text-xs text-slate-400">Avg Words</div>
+          <div class="text-lg font-bold text-slate-200 mono mt-0.5">${meanWords}</div>
         </div>
       `;
     }
     // =========================================================================
-    // 5. HOSTILE UX FOCUS-TRAP & ISOMORPHIC RESET ENGINE
+    // 5. SILENT SCREENSHOT, MOBILE & VIEWPORT PROCTORING LOGGER
     // =========================================================================
-    function triggerFocusReset(sourceReason, options = {}) {
-      if (state.status === "completed" || state.status === "reset_locked") return;
-
-      const isInduced = Boolean(options.isInducedSystemFriction);
+    function getCurrentQuestion() {
       const bank = getActiveBank();
-      const currentQ = bank[state.current_index];
-      const elapsedLostSec = Number(((Date.now() - state.prompt_loaded_at) / 1000).toFixed(1));
+      return bank[state.current_index] || null;
+    }
 
-      if (state.responses.length > 0) {
-        state.pre_reset_responses = state.pre_reset_responses.concat(state.responses);
+    function getDeviceEnvironment() {
+      return {
+        user_agent: navigator.userAgent,
+        platform: navigator.platform || "unknown",
+        is_mobile_or_touch: navigator.maxTouchPoints > 0 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent),
+        max_touch_points: navigator.maxTouchPoints || 0,
+        viewport_width: window.innerWidth,
+        viewport_height: window.innerHeight,
+        screen_width: window.screen ? window.screen.width : null,
+        screen_height: window.screen ? window.screen.height : null,
+        device_pixel_ratio: window.devicePixelRatio || 1
+      };
+    }
+
+    function logProctoringAnomaly(type, detail, extra = {}) {
+      const q = getCurrentQuestion();
+      const entry = {
+        timestamp_iso: new Date().toISOString(),
+        type,
+        detail,
+        question_id: q ? q.id : "N/A",
+        viewport: `${window.innerWidth}x${window.innerHeight}`,
+        ...extra
+      };
+      state.proctoring_anomalies.push(entry);
+      if (type.includes("SCREENSHOT") || type === "VIEWPORT_EXIT" || type === "VIEWPORT_RESIZE") {
+        state.screenshot_events.push(entry);
       }
-
-      state.total_focus_resets += 1;
-      el.liveResets.textContent = state.total_focus_resets;
-
-      state.reset_events.push({
-        attempt_number: state.attempt_number,
-        triggered_at_question: currentQ ? currentQ.id : "Q20_GATE",
-        trigger_source: sourceReason,
-        is_induced_system_friction: isInduced,
-        elapsed_time_lost_sec: elapsedLostSec,
-        re_entry_delay_sec: null
-      });
-
-      state.attempt_number += 1;
-      state.active_seed = state.active_seed === "seed_A" ? "seed_B" : "seed_A";
-      state.responses = [];
-      state.opted_into_optional = false;
-      state.gate_decision_latency_sec = null;
-      state.sub_threshold_blurs_count = 0;
-      state.cumulative_away_ms = 0;
-      state.blur_started_at_ms = null;
-      el.jsonCountBadge.textContent = "0";
-
-      state.status = "reset_locked";
-      state.reset_modal_shown_at = Date.now();
-
-      const titleEl = document.getElementById("resetModalTitle");
-      if (titleEl) {
-        titleEl.textContent = isInduced
-          ? "Connection Interrupted — Prompt Regenerated"
-          : "Focus Lost — Session Reset";
-      }
-      el.resetModalReason.textContent = isInduced
-        ? "A mid-session connection interruption invalidated the active prompt buffer. A clean isomorphic question seed has been issued—resume immediately."
-        : "Focus left the assessment viewport. To maintain integrity, your prior progress was cleared and a new isomorphic question seed has been generated.";
-
-      el.resetMetaStats.textContent = `Triggered at ${currentQ ? currentQ.id : "Checkpoint"} (${isInduced ? "System Friction" : "Focus Violation"}) • New Seed: ${state.active_seed.toUpperCase()}`;
-      el.resetModal.classList.remove("hidden");
     }
 
     function handleAwayStart(source) {
       if (state.status !== "in_progress" && state.status !== "at_gate") return;
-      if (!state.blur_started_at_ms) {
-        state.blur_started_at_ms = Date.now();
-      }
-      el.focusDot.className = "h-2.5 w-2.5 rounded-full bg-red-500";
-      if (!state.blur_timer) {
-        state.blur_timer = setTimeout(() => {
-          state.blur_timer = null;
-          triggerFocusReset(source);
-        }, 1500);
+      if (!state.away_started_at) {
+        state.away_started_at = Date.now();
+        state.total_blur_events += 1;
+        logProctoringAnomaly("VIEWPORT_EXIT", source);
       }
     }
 
     function handleAwayEnd() {
-      el.focusDot.className = "h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse";
-      if (state.blur_timer) {
-        clearTimeout(state.blur_timer);
-        state.blur_timer = null;
-      }
-      if (state.blur_started_at_ms && (state.status === "in_progress" || state.status === "at_gate")) {
-        const deltaMs = Date.now() - state.blur_started_at_ms;
-        state.blur_started_at_ms = null;
-        if (deltaMs >= 80) {
-          state.sub_threshold_blurs_count += 1;
-          state.cumulative_away_ms += deltaMs;
-          if (state.sub_threshold_blurs_count >= 3 || state.cumulative_away_ms > 4000) {
-            triggerFocusReset("cumulative_away_budget_exceeded");
-          }
-        }
+      if (state.away_started_at && (state.status === "in_progress" || state.status === "at_gate")) {
+        const awayMs = Date.now() - state.away_started_at;
+        state.away_started_at = null;
+        state.cumulative_away_ms += awayMs;
+        logProctoringAnomaly("POTENTIAL_SCREENSHOT_OR_APP_SWITCH", "viewport_refocused", {
+          away_duration_ms: awayMs
+        });
       }
     }
 
@@ -1292,6 +1204,38 @@
     });
     window.addEventListener("blur", () => handleAwayStart("window_blur"));
     window.addEventListener("focus", handleAwayEnd);
+
+    // Silent screenshot shortcut detection (PrintScreen, macOS Cmd+Shift+3/4/5, Win+Shift+S)
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "PrintScreen") {
+        logProctoringAnomaly("SCREENSHOT_SHORTCUT_DETECTED", "PrintScreen_key");
+      }
+    });
+    window.addEventListener("keydown", (e) => {
+      const lower = (e.key || "").toLowerCase();
+      if (
+        (e.metaKey && e.shiftKey && ["3", "4", "5", "s"].includes(lower)) ||
+        (e.ctrlKey && e.shiftKey && lower === "s")
+      ) {
+        logProctoringAnomaly("SCREENSHOT_SHORTCUT_DETECTED", `shortcut_${e.metaKey ? "meta" : "ctrl"}_shift_${lower}`);
+      }
+    });
+
+    // Silent viewport resize / mobile orientation / screenshot toolbar shift detection
+    window.addEventListener("resize", () => {
+      const dw = Math.abs(window.innerWidth - state.last_viewport.width);
+      const dh = Math.abs(window.innerHeight - state.last_viewport.height);
+      if (dw > 80 || dh > 80) {
+        logProctoringAnomaly("VIEWPORT_RESIZE", "viewport_dimension_change", {
+          previous: `${state.last_viewport.width}x${state.last_viewport.height}`,
+          current: `${window.innerWidth}x${window.innerHeight}`
+        });
+        state.last_viewport = { width: window.innerWidth, height: window.innerHeight };
+      }
+    });
+    window.addEventListener("orientationchange", () => {
+      logProctoringAnomaly("SCREENSHOT_OR_ORIENTATION_SHIFT", "orientation_change");
+    });
 
     // =========================================================================
     // 6. KEYSTROKE, ANTI-PASTE & LIVE VALIDATION LISTENERS
@@ -1390,20 +1334,7 @@
       finishAssessment();
     });
 
-    document.getElementById("simulateBlurBtn").addEventListener("click", () => {
-      triggerFocusReset("manual_poc_simulation");
-    });
-
-    el.acknowledgeResetBtn.addEventListener("click", () => {
-      if (state.reset_events.length > 0 && state.reset_modal_shown_at) {
-        const lastReset = state.reset_events[state.reset_events.length - 1];
-        lastReset.re_entry_delay_sec = Number(((Date.now() - state.reset_modal_shown_at) / 1000).toFixed(2));
-      }
-      el.resetModal.classList.add("hidden");
-      loadQuestion(0);
-    });
-
-    function buildClinePayload() {
+    function buildSessionPayload() {
       const mandatory = state.responses.filter(r => r.tier === "mandatory");
       const optional = state.responses.filter(r => r.tier === "optional");
 
@@ -1415,21 +1346,24 @@
 
       return {
         candidate_id: state.candidate_id,
-        schema_version: "cline_psych_profiler_v3.4",
+        schema_version: "assessment_session_v3.4",
+        device_environment: getDeviceEnvironment(),
         session_state: {
+          status: state.status.toUpperCase(),
           current_attempt: state.attempt_number,
           active_isomorphic_seed: state.active_seed,
-          current_question_index: state.current_index
+          current_question_index: state.status === "completed" ? state.responses.length : state.current_index
         },
-        friction_telemetry: {
-          total_focus_resets: state.total_focus_resets,
-          sub_threshold_blurs_count: state.sub_threshold_blurs_count,
+        screenshot_and_proctoring_log: {
+          total_blur_events: state.total_blur_events,
           cumulative_away_sec: +(state.cumulative_away_ms / 1000).toFixed(2),
-          reset_events: state.reset_events,
-          paste_attempts_blocked_current_q: state.paste_attempts_blocked,
+          screenshot_signal_count: state.screenshot_events.length,
+          screenshot_events: state.screenshot_events,
+          proctoring_anomalies: state.proctoring_anomalies,
+          paste_attempts_blocked: state.paste_attempts_blocked,
           untrusted_input_events_blocked: state.responses.reduce(
             (sum, r) => sum + (r.telemetry && r.telemetry.untrustedEventsBlocked ? r.telemetry.untrustedEventsBlocked : 0),
-            state.telemetry_tracker ? state.telemetry_tracker.untrustedEventsBlocked : 0
+            0
           ),
           suspected_overlay_assist_count: state.responses.filter(
             r => r.anti_ai_honeypot && r.anti_ai_honeypot.suspected_ai_overlay_assist
@@ -1447,17 +1381,6 @@
           }
         },
         high_risk_screening_profile: {
-          frustration_tolerance_recovery: {
-            total_focus_resets: state.total_focus_resets,
-            induced_reset_re_entry_delay_sec: (
-              state.reset_events.find(e => e.is_induced_system_friction) || {}
-            ).re_entry_delay_sec ?? null,
-            pre_reset_avg_words: avgWords(state.pre_reset_responses),
-            post_reset_avg_words: avgWords(mandatory),
-            post_reset_length_retention: state.pre_reset_responses.length && avgWords(state.pre_reset_responses) > 0
-              ? Number((avgWords(mandatory) / avgWords(state.pre_reset_responses)).toFixed(2))
-              : null
-          },
           precision_under_fatigue: {
             mandatory_pass_rate: passRate(mandatory),
             optional_pass_rate: passRate(optional),
@@ -1468,7 +1391,7 @@
           integrity_shortcut_resistance: {
             suspected_overlay_assist_count: state.responses.filter(r => r.anti_ai_honeypot && r.anti_ai_honeypot.suspected_ai_overlay_assist).length,
             canary_hits: state.responses.filter(r => r.anti_ai_honeypot && r.anti_ai_honeypot.canary_triggered_in_response).length,
-            sub_threshold_blurs_count: state.sub_threshold_blurs_count,
+            blur_and_screenshot_events: state.screenshot_events.length,
             untrusted_input_events_blocked: state.responses.reduce(
               (sum, r) => sum + (r.telemetry && r.telemetry.untrustedEventsBlocked ? r.telemetry.untrustedEventsBlocked : 0),
               0
@@ -1485,12 +1408,12 @@
     }
 
     function openJsonModal() {
-      el.jsonOutputPre.textContent = JSON.stringify(buildClinePayload(), null, 2);
+      el.jsonOutputPre.textContent = JSON.stringify(buildSessionPayload(), null, 2);
       el.jsonModal.classList.remove("hidden");
     }
 
     document.getElementById("toggleJsonBtn").addEventListener("click", openJsonModal);
-    document.getElementById("openJsonFinalBtn").addEventListener("click", openJsonModal);
+    document.getElementById("openDiagnosticsFinalBtn").addEventListener("click", openJsonModal);
     document.getElementById("closeJsonBtn").addEventListener("click", () => el.jsonModal.classList.add("hidden"));
 
     document.getElementById("copyJsonBtn").addEventListener("click", () => {
@@ -1508,17 +1431,14 @@
     document.getElementById("restartDemoBtn").addEventListener("click", () => {
       state.attempt_number = 1;
       state.active_seed = "seed_A";
-      state.total_focus_resets = 0;
-      state.sub_threshold_blurs_count = 0;
+      state.away_started_at = null;
+      state.proctoring_anomalies = [];
+      state.screenshot_events = [];
+      state.total_blur_events = 0;
       state.cumulative_away_ms = 0;
-      state.blur_started_at_ms = null;
-      state.induced_friction_fired = false;
-      state.pre_reset_responses = [];
-      state.reset_events = [];
       state.responses = [];
       state.opted_into_optional = false;
       state.gate_decision_latency_sec = null;
-      el.liveResets.textContent = "0";
       el.jsonCountBadge.textContent = "0";
       loadQuestion(0);
     });
