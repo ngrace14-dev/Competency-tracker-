@@ -952,13 +952,15 @@
       const lowRevision = backspaceRatio < 0.04;
       const chunkedReadingPause = pausesOver3s >= 1 && intervalStdDevMs > 1500;
       const suspectedTranscriptionCadence = multiBlur && (backspaceRatio < 0.05 || chunkedReadingPause);
+      // Require >=15s read lag AND >=2 mid-typing gaze pauses (>3s) so fast continuous human typing on tough prompts does not false-positive
       const passiveTranscriptionCadence =
+        blurCount === 0 &&
         readingLatencyMs !== null &&
-        readingLatencyMs >= 4000 &&
-        backspaceRatio < 0.03 &&
+        readingLatencyMs >= 15000 &&
+        backspaceRatio < 0.025 &&
         selectionOverwrites === 0 &&
         totalKeystrokes >= 25 &&
-        (pausesOver3s >= 1 || intervalStdDevMs > 1500 || readingLatencyMs >= 6000);
+        pausesOver3s >= 2;
       const untrustedInputFlag = untrustedBlocked > 0 || syntheticMultiChar > 0;
 
       const suspectedOverlay = Boolean(
