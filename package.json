@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --test tests/deterministicPipeline.test.ts"
+    "test": "node --test tests/deterministicPipeline.test.ts",
+    "deploy:gh-pages": "node scripts/deploy-gh-pages.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.469.0",

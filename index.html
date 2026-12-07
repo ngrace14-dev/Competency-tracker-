@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentinel // Veritas-Eval — Proctored Competency &amp; Behavioral Audit</title>
+  <link rel="stylesheet" href="./assets/sentinel.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">SV</div>
+        <div>
+          <div class="brand-title">Sentinel // Veritas-Eval</div>
+          <div class="brand-sub" id="headerSubtext">Proctored Competency, Biometrics &amp; Audit HTML Console</div>
+        </div>
+      </div>
+
+      <div class="status-group">
+        <span id="focusLockPill" class="pill pill-emerald hidden">
+          <span id="focusPulseDot" class="pulse-dot"></span>
+          <span id="focusLockLabel">Focus Lock Active</span>
+        </span>
+        <span id="attemptPill" class="pill pill-indigo hidden">ATTEMPT #1</span>
+        <span id="violationsPill" class="pill hidden">Violations: 0</span>
+        <button type="button" id="openInspectorBtn" class="btn btn-secondary hidden" style="padding:6px 12px;font-size:12px;">
+          Cline Payload JSON
+        </button>
+      </div>
+    </div>
+
+    <div id="progressBarWrap" class="progress-wrap hidden">
+      <div class="progress-meta">
+        <span id="progressLabel">Question 1 of 20 (Mandatory Baseline)</span>
+        <span id="progressPoolLabel" class="mono">50 Total Pool • Optional Extension Unlocks at Q20</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-seg-m"><div id="progressFillM" class="progress-fill-m" style="width:5%"></div></div>
+        <div class="progress-seg-o"><div id="progressFillO" class="progress-fill-o" style="width:0%"></div></div>
+      </div>
+    </div>
+  </header>
+
+  <div id="graceBanner" class="grace-banner hidden">
+    Focus loss detected — returning immediately to keep your session intact...
+  </div>
+
+  <main class="container">
+    <section id="stageIntake" class="grid-12">
+      <div class="card">
+        <div class="pill pill-emerald">STEP 1 &rarr; DIRECT ROUTING TO PROCTORED HTML ASSESSMENT</div>
+        <h1>Candidate Application &amp; Telemetry Intake</h1>
+        <p class="subtitle">
+          Submit your candidate profile below to launch the proctored Socratic &amp; technical competency environment
+          (20 sequential questions across 4 modules for Finance &amp; Internal Controls, or 10 questions for Engineering/Product tracks).
+        </p>
+
+        <form id="intakeForm" class="space-y mt-6">
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="fullNameInput">Applicant Full Name *</label>
+              <input id="fullNameInput" type="text" required value="Elena Vance" />
+            </div>
+            <div>
+              <label class="field-label" for="emailInput">Work / Contact Email *</label>
+              <input id="emailInput" type="email" required value="elena.vance@distributed-labs.io" />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="roleInput">Target Position Role *</label>
+              <select id="roleInput">
+                <option value="finance-operations">Finance, Internal Controls &amp; Operations Lead (20-Q Battery)</option>
+                <option value="fullstack-engineer">Senior Full-Stack Systems Engineer</option>
+                <option value="security-architect">Principal Application Security Architect</option>
+                <option value="ai-systems-engineer">Applied AI &amp; Evaluation Engineer</option>
+                <option value="product-operations">Technical Product &amp; Operations Lead</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="githubInput">GitHub Username (Live Audit Snapshot) *</label>
+              <input id="githubInput" type="text" required value="torvalds" class="mono text-purple" />
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div>
+              <label class="field-label" for="yearsInput">Years Experience *</label>
+              <input id="yearsInput" type="number" min="0" max="45" required value="7" />
+            </div>
+            <div>
+              <label class="field-label" for="summaryInput">Production Systems Summary *</label>
+              <input id="summaryInput" type="text" required value="Led distributed ledger consensus &amp; high-throughput payment pipelines in Go/Node/PostgreSQL." />
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <button type="submit" class="btn btn-primary btn-full">
+              Complete Application &amp; Enter Proctored Assessment &rarr;
+            </button>
+          </div>
+        </form>
+      </div>
+      <div class="card space-y">
+        <h2 class="mono text-cyan" style="font-size:14px;text-transform:uppercase;letter-spacing:0.04em;">
+          Active Proctoring &amp; Telemetry Protocols
+        </h2>
+        <div class="card-dark">
+          <div style="font-weight:700;font-size:13px;color:#fff;">1. Clipboard &amp; Screen-Reader Lockdown</div>
+          <p class="subtitle mt-2" style="font-size:12px;">
+            Copy, cut, paste, context menus, drag-and-drop, and text selection are blocked at the DOM &amp; keyboard shortcut level.
+          </p>
+        </div>
+        <div class="card-dark">
+          <div class="text-amber" style="font-weight:700;font-size:13px;">2. 1.5s Grace Buffer &amp; Stratified Isomorphic Reset</div>
+          <p class="subtitle mt-2" style="font-size:12px;">
+            Leaving the browser tab or window for more than 1.5 seconds purges the attempt and loads a fresh stratified replacement question bank.
+          </p>
+        </div>
+        <div class="card-dark">
+          <div class="text-emerald" style="font-weight:700;font-size:13px;">3. Behavioral Biometrics &amp; OCR Canary Traps</div>
+          <p class="subtitle mt-2" style="font-size:12px;">
+            Captures dwell/flight keystroke cadence, revision ratios, live deterministic constraint checks, and zero-opacity OCR canary directives.
+          </p>
+        </div>
+        <div class="card-dark">
+          <div class="text-purple" style="font-weight:700;font-size:13px;">4. Per-User Audit Profile (Network + GitHub Snapshot)</div>
+          <p class="subtitle mt-2" style="font-size:12px;">
+            Upon submission, queries live GitHub API activity and combines it with network RTT, clock skew, and Socratic competency scores.
+          </p>
+        </div>
+
+        <button type="button" id="viewStoredProfilesBtn" class="btn btn-outline-cyan btn-full hidden">
+          View Completed Audit Profiles (0) &rarr;
+        </button>
+      </div>
+    </section>
+
+    <section id="stageAssessment" class="assessment-shell hidden"></section>
+    <section id="stageAudit" class="space-y hidden"></section>
+  </main>
+
+  <div id="modalsRoot"></div>
+
+  <script src="./assets/sentinel-data.js"></script>
+  <script src="./assets/sentinel-app.js"></script>
+</body>
+</html>
