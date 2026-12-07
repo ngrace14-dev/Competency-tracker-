@@ -832,6 +832,42 @@
       el.sessionSeedLabel.textContent = `SESSION: ${state.active_seed.toUpperCase()} | ATTEMPT #${state.attempt_number}`;
       el.responseInput.focus();
     }
+    function evaluateOverlayAssistSignals(telemetrySummary, canaryTriggered, canaryToken) {
+      const blurCount = telemetrySummary.blurCount || 0;
+      const backspaceRatio = typeof telemetrySummary.backspaceRatio === "number" ? telemetrySummary.backspaceRatio : 1;
+      const pausesOver3s = telemetrySummary.pausesOver3s || 0;
+      const intervalStdDevMs = telemetrySummary.intervalStdDevMs || 0;
+
+      const subThresholdBlurSpike = blurCount >= 2;
+      const lowRevisionTranscription = backspaceRatio < 0.05;
+      const chunkedReadingPause = pausesOver3s >= 1 && intervalStdDevMs > 1500;
+      const suspectedTranscriptionCadence =
+        subThresholdBlurSpike && (lowRevisionTranscription || chunkedReadingPause);
+      const suspectedAiOverlayAssist = Boolean(canaryTriggered || suspectedTranscriptionCadence);
+
+      const detectionSignals = [];
+      if (canaryTriggered) {
+        detectionSignals.push(`Canary token "${canaryToken}" echoed`);
+      }
+      if (subThresholdBlurSpike && lowRevisionTranscription) {
+        detectionSignals.push(
+          `Sub-threshold blur spike (blurCount=${blurCount}) + low backspaceRatio (${backspaceRatio})`
+        );
+      }
+      if (subThresholdBlurSpike && chunkedReadingPause) {
+        detectionSignals.push(
+          `Sub-threshold blur spike (blurCount=${blurCount}) + chunked reading pauses (pausesOver3s=${pausesOver3s}, intervalStdDevMs=${intervalStdDevMs})`
+        );
+      }
+
+      return {
+        sub_threshold_blur_spike: subThresholdBlurSpike,
+        suspected_transcription_cadence: suspectedTranscriptionCadence,
+        suspected_ai_overlay_assist: suspectedAiOverlayAssist,
+        detection_signals: detectionSignals
+      };
+    }
+
     function recordCurrentResponse() {
       const bank = getActiveBank();
       const q = bank[state.current_index];
@@ -844,6 +880,11 @@
       const gibberishCheck = detectGibberish(text);
       const check = state.active_constraints.validate(text);
       const canaryTriggered = new RegExp(`\\b${state.active_canary_token}\\b`, "i").test(text);
+      const overlaySignals = evaluateOverlayAssistSignals(
+        telemetrySummary,
+        canaryTriggered,
+        state.active_canary_token
+      );
       const finalPassed = !gibberishCheck.isGibberish && check.passed && !canaryTriggered;
 
       state.responses.push({
@@ -864,7 +905,10 @@
         anti_ai_honeypot: {
           injected_canary_token: state.active_canary_token,
           canary_triggered_in_response: canaryTriggered,
-          suspected_ai_overlay_assist: canaryTriggered
+          sub_threshold_blur_spike: overlaySignals.sub_threshold_blur_spike,
+          suspected_transcription_cadence: overlaySignals.suspected_transcription_cadence,
+          suspected_ai_overlay_assist: overlaySignals.suspected_ai_overlay_assist,
+          detection_signals: overlaySignals.detection_signals
         },
         deterministic_checks: {
           word_count: countWords(text),
@@ -1070,7 +1114,10 @@
         friction_telemetry: {
           total_focus_resets: state.total_focus_resets,
           reset_events: state.reset_events,
-          paste_attempts_blocked_current_q: state.paste_attempts_blocked
+          paste_attempts_blocked_current_q: state.paste_attempts_blocked,
+          suspected_overlay_assist_count: state.responses.filter(
+            r => r.anti_ai_honeypot && r.anti_ai_honeypot.suspected_ai_overlay_assist
+          ).length
         },
         discretionary_effort: {
           q20_gate_decision_latency_sec: state.gate_decision_latency_sec,
