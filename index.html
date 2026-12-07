@@ -30,6 +30,11 @@
       background: #334155;
       border-radius: 9999px;
     }
+    .sr-canary::selection,
+    .sr-canary::-moz-selection {
+      background: transparent;
+      color: transparent;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
@@ -123,12 +128,13 @@
           </span>
         </div>
 
-        <!-- Visual + DOM Trap for Screenshot/Scraper Transposition (#111625 on #0f1422) -->
+        <!-- Visual + DOM Trap for Screenshot/Scraper Transposition (#101523 on #0f1422) -->
         <span
           id="visualCanaryTrap"
+          class="sr-canary"
           aria-hidden="true"
           style="
-            color: #111625;
+            color: #101523;
             font-size: 9px;
             line-height: 1;
             letter-spacing: 0.2px;
@@ -136,6 +142,7 @@
             margin-top: 6px;
             pointer-events: none;
             user-select: text;
+            -webkit-user-select: text;
           "
         ></span>
       </div>
