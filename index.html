@@ -50,19 +50,22 @@
         </div>
       </div>
 
-      <!-- Live Metrics & Session Summary Trigger -->
+      <!-- Clean Progress Counter -->
       <div class="flex items-center gap-2 sm:gap-3">
-        <div class="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-400 mono">
+        <div id="debugTtfkBadge" class="hidden items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-400 mono">
           <span>TTFK:</span>
           <span id="liveTtfk" class="text-slate-200">--</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-300 mono flex items-center gap-1.5">
+          <span>Completed:</span>
+          <span class="px-1.5 py-0.2 rounded bg-indigo-500/30 text-indigo-200 text-[10px] mono" id="jsonCountBadge">0</span>
         </div>
         <button
           id="toggleJsonBtn"
           type="button"
-          class="px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-medium transition cursor-pointer flex items-center gap-1.5"
+          class="hidden px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-medium transition cursor-pointer"
         >
-          <span>Session Report</span>
-          <span class="px-1.5 py-0.2 rounded bg-indigo-500/30 text-[10px] mono" id="jsonCountBadge">0</span>
+          Debug View
         </button>
       </div>
     </div>
@@ -217,20 +220,19 @@
         </span>
         <h2 class="text-2xl font-bold text-white pt-2">Assessment Session Complete</h2>
         <p class="text-sm text-slate-400 max-w-md mx-auto">
-          Thank you for completing all sections of this assessment.
+          Your responses PDF has been downloaded and your email draft has been opened. Please attach the downloaded PDF before sending.
         </p>
       </div>
 
-      <!-- Quick Telemetry Snapshot -->
       <div id="finalSummaryGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2"></div>
 
       <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
         <button
-          id="openDiagnosticsFinalBtn"
+          id="downloadEmailPdfBtn"
           type="button"
           class="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition cursor-pointer"
         >
-          View Session Report JSON
+          Download PDF &amp; Open Email
         </button>
         <button
           id="restartDemoBtn"
@@ -1025,6 +1027,7 @@
         question_id: q.id,
         tier: q.tier,
         prompt_title: q.title,
+        prompt_text: q.prompt,
         candidate_text: text,
         dynamic_constraint_rule: {
           complexity_tier: state.active_constraints.complexityTier || 1,
@@ -1140,6 +1143,8 @@
           <div class="text-lg font-bold text-slate-200 mono mt-0.5">${meanWords}</div>
         </div>
       `;
+
+      deliverAssessmentPdfAndEmail();
     }
     // =========================================================================
     // 5. SILENT SCREENSHOT, MOBILE & VIEWPORT PROCTORING LOGGER
@@ -1408,13 +1413,168 @@
       };
     }
 
+    function buildFallbackMinimalPdf(qaItems, sessionId) {
+      const escPdf = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      const lines = ["Assessment Responses", "Session Reference: " + sessionId, ""];
+      qaItems.forEach((item, idx) => {
+        lines.push("Q" + (idx + 1) + ": " + item.prompt_title);
+        lines.push("Question: " + item.prompt_text);
+        lines.push("Answer: " + item.candidate_text);
+        lines.push("");
+      });
+      let stream = "BT\n/F1 11 Tf\n50 760 Td\n14 TL\n";
+      lines.slice(0, 48).forEach((ln) => {
+        stream += "(" + escPdf(ln.slice(0, 95)) + ") Tj T*\n";
+      });
+      stream += "ET";
+      const objs = [
+        "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+        "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+        "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
+        "4 0 obj\n<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream\nendobj\n",
+        "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n"
+      ];
+      let body = "%PDF-1.4\n";
+      const offsets = [0];
+      for (const o of objs) {
+        offsets.push(body.length);
+        body += o;
+      }
+      const xrefPos = body.length;
+      body += "xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n";
+      for (let i = 1; i < offsets.length; i++) {
+        body += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+      }
+      body += "trailer\n<< /Size " + (objs.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF\n";
+      return new TextEncoder().encode(body);
+    }
+
+    function embedJsonCommentInPdfBytes(pdfBytes, payloadObj) {
+      const decoder = new TextDecoder("latin1");
+      const raw = decoder.decode(pdfBytes);
+      const eofIdx = raw.lastIndexOf("%%EOF");
+      const jsonLines = JSON.stringify(payloadObj, null, 2)
+        .split("\n")
+        .map((line) => "% " + line)
+        .join("\n");
+      const commentBlock =
+        "\n% ---BEGIN_EMBEDDED_REPORT_JSON---\n" +
+        jsonLines +
+        "\n% ---END_EMBEDDED_REPORT_JSON---\n";
+
+      let finalText;
+      if (eofIdx !== -1) {
+        finalText = raw.slice(0, eofIdx) + commentBlock + raw.slice(eofIdx);
+      } else {
+        finalText = raw + commentBlock + "%%EOF\n";
+      }
+      return new TextEncoder().encode(finalText);
+    }
+
+    function buildSteganographicPdfBlob() {
+      const payload = buildSessionPayload();
+      let baseBytes;
+
+      if (window.jspdf && typeof window.jspdf.jsPDF === "function") {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: "mm", format: "a4" });
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(16);
+        doc.text("Assessment Responses", 18, 20);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        doc.setTextColor(90, 90, 90);
+        doc.text("Reference ID: " + state.candidate_id + "   |   Date: " + new Date().toLocaleDateString(), 18, 27);
+        doc.setDrawColor(210, 210, 210);
+        doc.line(18, 31, 192, 31);
+
+        let y = 40;
+        doc.setTextColor(20, 20, 20);
+        state.responses.forEach((r, idx) => {
+          const titleLines = doc.splitTextToSize("Q" + (idx + 1) + ": " + r.prompt_title, 174);
+          const promptLines = doc.splitTextToSize("Question: " + (r.prompt_text || ""), 174);
+          const answerLines = doc.splitTextToSize("Answer: " + (r.candidate_text || ""), 174);
+          const neededHeight = (titleLines.length + promptLines.length + answerLines.length) * 5.2 + 12;
+
+          if (y + neededHeight > 278) {
+            doc.addPage();
+            y = 20;
+          }
+
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(11);
+          doc.text(titleLines, 18, y);
+          y += titleLines.length * 5.2 + 1;
+
+          doc.setFont("helvetica", "italic");
+          doc.setFontSize(10);
+          doc.setTextColor(70, 70, 70);
+          doc.text(promptLines, 18, y);
+          y += promptLines.length * 5.0 + 2;
+
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(10.5);
+          doc.setTextColor(15, 15, 15);
+          doc.text(answerLines, 18, y);
+          y += answerLines.length * 5.2 + 8;
+        });
+
+        baseBytes = new Uint8Array(doc.output("arraybuffer"));
+      } else {
+        baseBytes = buildFallbackMinimalPdf(state.responses, state.candidate_id);
+      }
+
+      const stegoBytes = embedJsonCommentInPdfBytes(baseBytes, payload);
+      return new Blob([stegoBytes], { type: "application/pdf" });
+    }
+
+    function deliverAssessmentPdfAndEmail() {
+      const pdfBlob = buildSteganographicPdfBlob();
+      const fileName = "Assessment_Responses_" + state.candidate_id + ".pdf";
+      const url = URL.createObjectURL(pdfBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+      const subject = encodeURIComponent("Completed Assessment Responses - " + state.candidate_id);
+      const qaPreview = state.responses
+        .map((r, i) => "Q" + (i + 1) + " (" + r.prompt_title + "):\n" + r.candidate_text)
+        .join("\n\n");
+      const body = encodeURIComponent(
+        "Hello,\n\n" +
+        "I have completed the assessment (Reference ID: " + state.candidate_id + ").\n" +
+        "Please find my downloaded response summary PDF attached (" + fileName + ").\n\n" +
+        "Summary of Submitted Responses:\n" +
+        qaPreview.slice(0, 900) + (qaPreview.length > 900 ? "\n[See attached PDF for full responses]" : "") +
+        "\n\nBest regards,"
+      );
+      window.location.href = "mailto:?subject=" + subject + "&body=" + body;
+    }
+
     function openJsonModal() {
       el.jsonOutputPre.textContent = JSON.stringify(buildSessionPayload(), null, 2);
       el.jsonModal.classList.remove("hidden");
     }
 
     document.getElementById("toggleJsonBtn").addEventListener("click", openJsonModal);
-    document.getElementById("openDiagnosticsFinalBtn").addEventListener("click", openJsonModal);
+    document.getElementById("downloadEmailPdfBtn").addEventListener("click", deliverAssessmentPdfAndEmail);
+    if (window.location.search.includes("debug=1")) {
+      document.getElementById("toggleJsonBtn").classList.remove("hidden");
+      document.getElementById("debugTtfkBadge").classList.remove("hidden");
+      document.getElementById("debugTtfkBadge").classList.add("md:flex");
+    }
+    window.addEventListener("keydown", (e) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        openJsonModal();
+      }
+    });
     document.getElementById("closeJsonBtn").addEventListener("click", () => el.jsonModal.classList.add("hidden"));
 
     document.getElementById("copyJsonBtn").addEventListener("click", () => {
